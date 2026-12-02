@@ -52,7 +52,6 @@ const WALLS: BoxCollider[] = [
   wallAlongX(-4, -19, -3.5, "gallery II south wall (west of Predictions doorway)"),
   wallAlongX(-4, -1.5, 0, "gallery II south wall (east of Predictions doorway)"),
   wallAlongZ(-19, -4, 1, "gallery II west end wall"),
-  wallAlongZ(-6, -3.5, 0.5, "gallery II velvet rope barrier"),
 
   // --- AI Predictions Wing (x:-5..0, z:-9..-4) ---
   wallAlongX(-9, -5, 0, "predictions wing back wall"),
