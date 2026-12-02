@@ -4,6 +4,7 @@ import { useRef, useState, useLayoutEffect } from "react";
 import { useFrame } from "@react-three/fiber";
 import { useTexture, Text, Html } from "@react-three/drei";
 import * as THREE from "three";
+import { PooledPointLight } from "./LightPool";
 import { getPublishedPredictions } from "@/data/predictions";
 import { PREDICTION_STATUS_META, type PredictionMeta } from "@/types/prediction";
 import SpotLightWithTarget from "./SpotLightWithTarget";
@@ -298,14 +299,14 @@ export default function PredictionsWing({ onSelectPrediction }: PredictionsWingP
     <group>
       {/* ── Lighting ── */}
       <ambientLight intensity={0.28} color="#fff3e0" />
-      <pointLight
+      <PooledPointLight
         position={[ALCOVE_CX, ALCOVE_HEIGHT - 0.3, ALCOVE_CZ]}
         intensity={3.5}
         distance={10}
         color="#ffd9a8"
       />
       {/* Cool intellectual accent */}
-      <pointLight
+      <PooledPointLight
         position={[ALCOVE_CX, 1.5, ALCOVE_Z_MIN + 0.5]}
         intensity={1.2}
         distance={5}

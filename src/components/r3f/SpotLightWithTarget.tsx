@@ -3,6 +3,7 @@
 import { useRef, useEffect } from "react";
 import * as THREE from "three";
 import { useThree } from "@react-three/fiber";
+import { useLightPool } from "./LightPool";
 
 interface SpotLightWithTargetProps {
   position: [number, number, number];
@@ -23,6 +24,10 @@ interface SpotLightWithTargetProps {
  * SpotLight with a properly configured target Object3D.
  * R3F's spotLight doesn't support target-position directly,
  * so we create and manage the target manually.
+ *
+ * Inside a <LightPool>, non-shadow spotlights become virtual lights that
+ * share the pool's fixed set of real lights (see LightPool.tsx). Shadow
+ * casters stay real lights while shadows are enabled.
  */
 export default function SpotLightWithTarget({
   position,
@@ -36,16 +41,39 @@ export default function SpotLightWithTarget({
   shadowMapSize = 512,
 }: SpotLightWithTargetProps) {
   const lightRef = useRef<THREE.SpotLight>(null);
+  const anchorRef = useRef<THREE.Object3D>(null);
   const { scene } = useThree();
+  const pool = useLightPool();
+  const pooled = !!pool && !(castShadow && pool.shadowsEnabled);
+  const [tx, ty, tz] = targetPosition;
 
+  // Real light: aim it at a target object added to the scene.
   useEffect(() => {
-    if (!lightRef.current) return;
+    if (pooled || !lightRef.current) return;
     const target = new THREE.Object3D();
-    target.position.set(...targetPosition);
+    target.position.set(tx, ty, tz);
     scene.add(target);
     lightRef.current.target = target;
     return () => { scene.remove(target); };
-  }, [scene, targetPosition]);
+  }, [pooled, scene, tx, ty, tz]);
+
+  // Pooled light: register a virtual light anchored at this position.
+  useEffect(() => {
+    if (!pooled || !pool || !anchorRef.current) return;
+    return pool.add({
+      kind: "spot",
+      anchor: anchorRef.current,
+      target: new THREE.Vector3(tx, ty, tz),
+      color: new THREE.Color(color),
+      intensity,
+      distance,
+      decay: 2,
+      angle,
+      penumbra,
+    });
+  }, [pooled, pool, tx, ty, tz, color, intensity, distance, angle, penumbra]);
+
+  if (pooled) return <object3D ref={anchorRef} position={position} />;
 
   return (
     <spotLight

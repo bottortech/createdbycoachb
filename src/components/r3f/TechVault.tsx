@@ -3,6 +3,7 @@
 import { useTexture, Text, Html } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
+import { PooledPointLight } from "./LightPool";
 import { useMemo, useRef, useState } from "react";
 import { getSkillCategory, CHIP_IMAGES } from "@/data/skills";
 
@@ -353,14 +354,14 @@ export default function TechVault() {
     <group>
       {/* ====== ALCOVE LIGHTING — matches gallery warmth + subtle tech accent ====== */}
       <ambientLight intensity={0.35} color="#fff3e0" />
-      <pointLight
+      <PooledPointLight
         position={[ALCOVE_CX, ALCOVE_HEIGHT - 0.3, ALCOVE_CZ]}
         intensity={4}
         distance={10}
         color="#ffd9a8"
       />
       {/* Subtle cool accent from the back wall — tech signal */}
-      <pointLight
+      <PooledPointLight
         position={[ALCOVE_CX, 1.4, ALCOVE_Z_MIN + 0.4]}
         intensity={1.8}
         distance={5}

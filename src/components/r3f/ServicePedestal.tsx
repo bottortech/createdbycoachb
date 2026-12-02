@@ -4,6 +4,7 @@ import { useRef, useMemo, useState } from "react";
 import { useLoader } from "@react-three/fiber";
 import { useTexture, Text, Html } from "@react-three/drei";
 import * as THREE from "three";
+import { PooledPointLight } from "./LightPool";
 import { TDSLoader } from "three/examples/jsm/loaders/TDSLoader.js";
 import { FBXLoader } from "three/examples/jsm/loaders/FBXLoader.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
@@ -40,7 +41,7 @@ function ServicePedestal({ position, label, sublabel, onClick, noLight, children
             distance={8}
             castShadow={false}
           />
-          <pointLight position={[0, 2, 0.3]} intensity={2} distance={4} color="#ffe0a0" />
+          <PooledPointLight position={[0, 2, 0.3]} intensity={2} distance={4} color="#ffe0a0" />
         </>
       )}
 

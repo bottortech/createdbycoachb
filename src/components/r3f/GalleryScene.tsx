@@ -33,6 +33,15 @@ import ThirdPersonCamera, { type CameraFraming } from "./ThirdPersonCamera";
 import { getBoardSlots, getBoardView } from "./predictionsLayout";
 import MobileControls from "./MobileControls";
 import FPSMeter from "./FPSMeter";
+import { LightPool, lightPoolStats } from "./LightPool";
+
+// Real lights shared by all the gallery's spot / decorative point lights (see
+// LightPool.tsx). High also keeps the goat + entry spotlights as real
+// shadow-casting lights; balanced pools those too.
+const LIGHT_SLOTS = {
+  high: { spot: 10, point: 4 },
+  balanced: { spot: 5, point: 2 },
+} as const;
 
 type PanelType = "enterprise" | "studio" | "appointments" | "commission" | "connect" | "testimonials" | null;
 
@@ -1269,6 +1278,11 @@ export default function GalleryScene() {
           if (portalStage === "inside") handlePortalExit();
         }}
       >
+        <LightPool
+          spotSlots={LIGHT_SLOTS[quality].spot}
+          pointSlots={LIGHT_SLOTS[quality].point}
+          shadowsEnabled={quality === "high"}
+        >
         <Suspense fallback={null}>
           <GalleryRoom
             quality={quality}
@@ -1308,6 +1322,7 @@ export default function GalleryScene() {
             characterStateRef={characterStateRef}
           />
         </Suspense>
+        </LightPool>
 
         <Suspense fallback={null}>
           <CharacterController
@@ -1346,7 +1361,7 @@ export default function GalleryScene() {
           onClick={() => setQuality((q) => (q === "high" ? "balanced" : "high"))}
           className="fixed top-16 right-2 z-[200] whitespace-pre rounded bg-black/80 px-2 py-1 text-left font-mono text-[10px] text-lime-300"
         >
-          {`FPS: ${fpsRef.current.toFixed(0)} · ${quality === "high" ? "High" : "Balanced"} (tap)\nchar: ${characterStateRef.current.position.x.toFixed(2)}, ${characterStateRef.current.position.z.toFixed(2)}  yaw: ${characterStateRef.current.yaw.toFixed(2)}\ntarget: ${targetRef.current.toFixed(2)}`}
+          {`FPS: ${fpsRef.current.toFixed(0)} · ${quality === "high" ? "High" : "Balanced"} (tap)\nlights on screen: spot ${lightPoolStats.spotWanted}/${lightPoolStats.spotSlots}  point ${lightPoolStats.pointWanted}/${lightPoolStats.pointSlots}\nchar: ${characterStateRef.current.position.x.toFixed(2)}, ${characterStateRef.current.position.z.toFixed(2)}  yaw: ${characterStateRef.current.yaw.toFixed(2)}\ntarget: ${targetRef.current.toFixed(2)}`}
         </button>
       )}
       {process.env.NODE_ENV === "development" && entered && !isMobile && debugHidden && (

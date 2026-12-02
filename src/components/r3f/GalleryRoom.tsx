@@ -4,6 +4,7 @@ import { useRef, useMemo, useState, useEffect, type RefObject } from "react";
 import { useFrame, useThree, useLoader } from "@react-three/fiber";
 import { useTexture, Html, Text, MeshReflectorMaterial } from "@react-three/drei";
 import * as THREE from "three";
+import { PooledPointLight } from "./LightPool";
 import dynamic from "next/dynamic";
 import { TDSLoader } from "three/examples/jsm/loaders/TDSLoader.js";
 import { Project } from "../gallery/ProjectModal";
@@ -437,7 +438,7 @@ function ProjectorDisplay() {
           <planeGeometry args={[SW, SH]} />
           <meshStandardMaterial color="#05061a" emissive="#0c0d2c" emissiveIntensity={0.55} />
         </mesh>
-        <pointLight position={[0, 0, 0.4]} intensity={1.4} distance={3} color="#a090dd" />
+        <PooledPointLight position={[0, 0, 0.4]} intensity={1.4} distance={3} color="#a090dd" />
 
         {/* ── Slide 0: Title ───────────────────────────────────── */}
         <group visible={slide === 0}>
@@ -649,8 +650,8 @@ function GoatStatue({ position, onClick }: { position: [number, number, number];
   return (
     <group position={position}>
       <SpotLightWithTarget position={[0, 3.4, 0]} targetPosition={[position[0], 0.8, position[2]]} intensity={45} angle={0.5} penumbra={0.45} distance={10} castShadow />
-      <pointLight position={[0.3, 2.2, 0.6]} intensity={2.5} distance={4} color="#ffe0a0" />
-      <pointLight position={[-0.3, 1.5, -0.4]} intensity={1} distance={3} color="#ffd88a" />
+      <PooledPointLight position={[0.3, 2.2, 0.6]} intensity={2.5} distance={4} color="#ffe0a0" />
+      <PooledPointLight position={[-0.3, 1.5, -0.4]} intensity={1} distance={3} color="#ffd88a" />
 
       <mesh position={[0, 0.01, 0]} receiveShadow><boxGeometry args={[1.4, 0.02, 1.0]} /><meshStandardMaterial map={marbleTex} color="#908478" metalness={0.35} roughness={0.6} /></mesh>
       <mesh position={[0, 0.25, 0]} receiveShadow><boxGeometry args={[1.25, 0.5, 0.85]} /><meshStandardMaterial map={marbleTex} color="#908478" metalness={0.35} roughness={0.6} /></mesh>
@@ -1357,7 +1358,7 @@ export default function GalleryRoom({
       <SpotLightWithTarget position={[-17, H - 0.2, GZ]} targetPosition={[-18.9, 1.5, GZ]} intensity={28} angle={0.45} penumbra={0.6} />
 
       {/* Soft fill so the wing reads as part of the warm main gallery */}
-      <pointLight position={[-9.5, 2.2, GZ]} intensity={0.6} distance={20} color="#ffe8cc" />
+      <PooledPointLight position={[-9.5, 2.2, GZ]} intensity={0.6} distance={20} color="#ffe8cc" />
 
       {/* Bottom gallery wall — split around the Tech Vault doorway (x=3..5, 2m wide) */}
       <mesh position={[1.5, H / 2, GZ - GW]} receiveShadow><planeGeometry args={[3, H]} /><meshStandardMaterial map={wallTex} color={wc} /></mesh>
