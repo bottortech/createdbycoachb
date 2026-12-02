@@ -417,6 +417,9 @@ export default function GalleryScene() {
 
   const [debugHudText, setDebugHudText] = useState("");
   useEffect(() => {
+    // Each tick re-renders this whole component tree, so only run it when
+    // the dev panel or the ?fps=1 badge is actually there to show it.
+    if (process.env.NODE_ENV !== "development" && !fpsBadge) return;
     // 2x/sec — enough to read live, far below the 60fps hot path (and this
     // is the only state update this diagnostics panel causes).
     const id = setInterval(() => {
@@ -433,7 +436,7 @@ export default function GalleryScene() {
       );
     }, 500);
     return () => clearInterval(id);
-  }, [navProxy, characterControlMode, showCharacter, autoTour, quality, directSnap]);
+  }, [navProxy, characterControlMode, showCharacter, autoTour, quality, directSnap, fpsBadge]);
 
   // Sync ref with state (ref for non-render reads, state for passing to Canvas).
   // Clamp to the full STOPS range so the map can directly address hidden stops
@@ -1276,7 +1279,7 @@ export default function GalleryScene() {
             autoTour={autoTour && entered && !anyOverlayOpen && !portalActive}
             cameraDisabled={galleryRoomCameraDisabled}
             navTarget={useRealCameraDirectly ? undefined : navProxy}
-            snapping={snapRef.current}
+            snappingRef={snapRef}
             onSnapDone={handleSnapDone}
             onProgressChange={setProgress}
             onLabelChange={setCurrentLabel}

@@ -749,7 +749,10 @@ interface GalleryRoomProps {
   targetRef: { current: number };
   autoTour: boolean;
   cameraDisabled?: boolean;
-  snapping?: boolean;
+  /** Live "a STOPS-axis snap is in flight" flag, read every frame. A ref
+   *  (not a prop value) so the camera sees changes immediately instead of
+   *  waiting for GalleryScene to happen to re-render. */
+  snappingRef?: RefObject<boolean>;
   onSnapDone?: () => void;
   onProgressChange: (p: number) => void;
   onLabelChange: (label: string) => void;
@@ -830,7 +833,7 @@ export default function GalleryRoom({
   onLabelChange,
   onOpenPanel,
   cameraDisabled = false,
-  snapping = false,
+  snappingRef,
   onSnapDone,
   onRestartLoop,
   onPortalEnter,
@@ -1005,6 +1008,7 @@ export default function GalleryRoom({
   }, [freeLook]);
 
   useFrame(({ clock }, delta) => {
+    const snapping = snappingRef?.current ?? false;
     // Portal proximity + "Press E" hint — evaluated every frame regardless of
     // cameraDisabled. While freely walking (the default mode now that the
     // character replaced the free-roam camera), cameraDisabled is true and
