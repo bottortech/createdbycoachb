@@ -369,7 +369,7 @@ export default function TechVault() {
 
       {/* ====== ALCOVE SHELL ====== */}
       {/* Floor */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[ALCOVE_CX, 0.001, ALCOVE_CZ]} receiveShadow>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[ALCOVE_CX, 0.001, ALCOVE_CZ]}>
         <planeGeometry args={[ALCOVE_W, ALCOVE_D]} />
         <meshStandardMaterial map={floorTex} color="#908478" metalness={0.4} roughness={0.55} />
       </mesh>
@@ -381,29 +381,29 @@ export default function TechVault() {
       </mesh>
 
       {/* West wall (left looking in from gallery) */}
-      <mesh position={[ALCOVE_X_MIN, ALCOVE_HEIGHT / 2, ALCOVE_CZ]} rotation={[0, Math.PI / 2, 0]} receiveShadow>
+      <mesh position={[ALCOVE_X_MIN, ALCOVE_HEIGHT / 2, ALCOVE_CZ]} rotation={[0, Math.PI / 2, 0]}>
         <planeGeometry args={[ALCOVE_D, ALCOVE_HEIGHT]} />
         <meshStandardMaterial map={wallTex} color="#a8a4a0" />
       </mesh>
 
       {/* East wall (right) */}
-      <mesh position={[ALCOVE_X_MAX, ALCOVE_HEIGHT / 2, ALCOVE_CZ]} rotation={[0, -Math.PI / 2, 0]} receiveShadow>
+      <mesh position={[ALCOVE_X_MAX, ALCOVE_HEIGHT / 2, ALCOVE_CZ]} rotation={[0, -Math.PI / 2, 0]}>
         <planeGeometry args={[ALCOVE_D, ALCOVE_HEIGHT]} />
         <meshStandardMaterial map={wallTex} color="#a8a4a0" />
       </mesh>
 
       {/* Back wall (far side, ALCOVE_Z_MIN) — interior faces +z */}
-      <mesh position={[ALCOVE_CX, ALCOVE_HEIGHT / 2, ALCOVE_Z_MIN]} receiveShadow>
+      <mesh position={[ALCOVE_CX, ALCOVE_HEIGHT / 2, ALCOVE_Z_MIN]}>
         <planeGeometry args={[ALCOVE_W, ALCOVE_HEIGHT]} />
         <meshStandardMaterial map={wallTex} color="#a8a4a0" />
       </mesh>
 
       {/* Door-side wall (shared with gallery bottom wall, ALCOVE_Z_MAX) — interior faces -z, split by doorway */}
-      <mesh position={[leftSegCenterX, ALCOVE_HEIGHT / 2, ALCOVE_Z_MAX]} rotation={[0, Math.PI, 0]} receiveShadow>
+      <mesh position={[leftSegCenterX, ALCOVE_HEIGHT / 2, ALCOVE_Z_MAX]} rotation={[0, Math.PI, 0]}>
         <planeGeometry args={[leftSegWidth, ALCOVE_HEIGHT]} />
         <meshStandardMaterial map={wallTex} color="#a8a4a0" />
       </mesh>
-      <mesh position={[rightSegCenterX, ALCOVE_HEIGHT / 2, ALCOVE_Z_MAX]} rotation={[0, Math.PI, 0]} receiveShadow>
+      <mesh position={[rightSegCenterX, ALCOVE_HEIGHT / 2, ALCOVE_Z_MAX]} rotation={[0, Math.PI, 0]}>
         <planeGeometry args={[rightSegWidth, ALCOVE_HEIGHT]} />
         <meshStandardMaterial map={wallTex} color="#a8a4a0" />
       </mesh>

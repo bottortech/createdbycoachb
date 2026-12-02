@@ -45,12 +45,12 @@ function ServicePedestal({ position, label, sublabel, onClick, noLight, children
       )}
 
       {/* Pedestal base */}
-      <mesh position={[0, 0.01, 0]} receiveShadow>
+      <mesh position={[0, 0.01, 0]}>
         <boxGeometry args={[0.7, 0.02, 0.7]} />
         <meshStandardMaterial map={marbleTex} color="#908478" metalness={0.35} roughness={0.6} />
       </mesh>
       {/* Pedestal body */}
-      <mesh position={[0, 0.3, 0]} receiveShadow>
+      <mesh position={[0, 0.3, 0]}>
         <boxGeometry args={[0.55, 0.6, 0.55]} />
         <meshStandardMaterial map={marbleTex} color="#908478" metalness={0.35} roughness={0.6} />
       </mesh>
@@ -138,7 +138,7 @@ function ServicePedestal({ position, label, sublabel, onClick, noLight, children
       </group>
 
       {/* Floor glow */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.005, 0]} receiveShadow>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.005, 0]}>
         <circleGeometry args={[0.5, 32]} />
         <meshStandardMaterial color="#000000" transparent opacity={0.3} />
       </mesh>

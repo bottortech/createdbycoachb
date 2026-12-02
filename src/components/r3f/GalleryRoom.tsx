@@ -1295,25 +1295,25 @@ export default function GalleryRoom({
       <mesh position={[0, H / 2, 2]}><planeGeometry args={[EW * 2, H]} /><meshStandardMaterial color="#4a4440" /></mesh>
 
       {/* Entry right wall kept; left wall removed — Gallery II corridor opens west */}
-      <mesh position={[EW, H / 2, 1.2]} rotation={[0, Math.PI, 0]} receiveShadow><planeGeometry args={[2, H]} /><meshStandardMaterial map={wallTex} color={wc} /></mesh>
+      <mesh position={[EW, H / 2, 1.2]} rotation={[0, Math.PI, 0]}><planeGeometry args={[2, H]} /><meshStandardMaterial map={wallTex} color={wc} /></mesh>
       {/* Display panel — centered on artwork (x=0, width=1.7). Width=1.9m
           gives 0.1m backing on each side: reads as a focused panel not a wall. */}
       <mesh position={[0, H / 2, -1]} receiveShadow><planeGeometry args={[1.9, H]} /><meshStandardMaterial map={wallTex} color={wc} /></mesh>
       <mesh position={[0, H / 2, -1]} rotation={[0, Math.PI, 0]}><planeGeometry args={[1.9, H]} /><meshStandardMaterial map={wallTex} color={wc} /></mesh>
 
       {/* Main gallery top wall */}
-      <mesh position={[10, H / 2, GZ + GW]} rotation={[0, Math.PI, 0]} receiveShadow><planeGeometry args={[20, H]} /><meshStandardMaterial map={wallTex} color={wc} /></mesh>
+      <mesh position={[10, H / 2, GZ + GW]} rotation={[0, Math.PI, 0]}><planeGeometry args={[20, H]} /><meshStandardMaterial map={wallTex} color={wc} /></mesh>
 
       {/* ── Gallery II — west wing, x=-19..0, same corridor as Main Gallery ────────
           North wall z=+1, South wall z=-4, runs in -X direction from entry.
           Bird's eye: [Gallery II x=-19..0] [entry] [Main Gallery x=0..19]      */}
       {/* North wall (z=+1, faces -z, same as main gallery top wall) */}
-      <mesh position={[-9.5, H / 2, GZ + GW]} rotation={[0, Math.PI, 0]} receiveShadow>
+      <mesh position={[-9.5, H / 2, GZ + GW]} rotation={[0, Math.PI, 0]}>
         <planeGeometry args={[19, H]} /><meshStandardMaterial map={wallTex} color={wc} />
       </mesh>
       {/* South wall (z=-4) — split by AI Predictions Wing doorway at x=-3.5..-1.5 */}
       {/* Left of doorway: x=-19 to x=-3.5 */}
-      <mesh position={[-11.25, H / 2, GZ - GW]} receiveShadow>
+      <mesh position={[-11.25, H / 2, GZ - GW]}>
         <planeGeometry args={[15.5, H]} /><meshStandardMaterial map={wallTex} color={wc} />
       </mesh>
       {/* Right of doorway: x=-1.5 to x=0 */}
@@ -1321,7 +1321,7 @@ export default function GalleryRoom({
         <planeGeometry args={[1.5, H]} /><meshStandardMaterial map={wallTex} color={wc} />
       </mesh>
       {/* West end wall of Gallery II — restored now that PredictionsWing is a separate south alcove */}
-      <mesh position={[-19, H / 2, GZ]} rotation={[0, -Math.PI / 2, 0]} receiveShadow>
+      <mesh position={[-19, H / 2, GZ]} rotation={[0, -Math.PI / 2, 0]}>
         <planeGeometry args={[GW * 2, H]} /><meshStandardMaterial map={wallTex} color={wc} />
       </mesh>
       <mesh position={[-19, H / 2, GZ]} rotation={[0, Math.PI / 2, 0]}>
@@ -1361,8 +1361,8 @@ export default function GalleryRoom({
 
       {/* Bottom gallery wall — split around the Tech Vault doorway (x=3..5, 2m wide) */}
       <mesh position={[1.5, H / 2, GZ - GW]} receiveShadow><planeGeometry args={[3, H]} /><meshStandardMaterial map={wallTex} color={wc} /></mesh>
-      <mesh position={[12.5, H / 2, GZ - GW]} receiveShadow><planeGeometry args={[15, H]} /><meshStandardMaterial map={wallTex} color={wc} /></mesh>
-      <mesh position={[19, H / 2, GZ]} rotation={[0, -Math.PI / 2, 0]} receiveShadow><planeGeometry args={[GW * 2, H]} /><meshStandardMaterial map={wallTex} color={wc} /></mesh>
+      <mesh position={[12.5, H / 2, GZ - GW]}><planeGeometry args={[15, H]} /><meshStandardMaterial map={wallTex} color={wc} /></mesh>
+      <mesh position={[19, H / 2, GZ]} rotation={[0, -Math.PI / 2, 0]}><planeGeometry args={[GW * 2, H]} /><meshStandardMaterial map={wallTex} color={wc} /></mesh>
 
       {/* Track rails */}
       <mesh position={[0, H - 0.08, 0.5]}><boxGeometry args={[0.025, 0.025, 3.5]} /><meshStandardMaterial color="#222" metalness={0.7} roughness={0.4} /></mesh>
@@ -1372,7 +1372,9 @@ export default function GalleryRoom({
       <group>
         <mesh position={[0, H - 0.15, 0.8]}><cylinderGeometry args={[0.04, 0.06, 0.1, 8]} /><meshStandardMaterial color="#333" metalness={0.8} roughness={0.3} /></mesh>
         {/* Point light removed — spotlight sufficient */}
-        <SpotLightWithTarget position={[0, H - 0.2, 0.8]} targetPosition={[0, 1.8, -1]} intensity={25} angle={0.55} penumbra={0.65} distance={8} />
+        {/* One of only two shadow-casting lights (with the goat's): the
+            character spawns right under it, so its shadow reads here. */}
+        <SpotLightWithTarget position={[0, H - 0.2, 0.8]} targetPosition={[0, 1.8, -1]} intensity={25} angle={0.55} penumbra={0.65} distance={8} castShadow />
       </group>
       <SpotLightWithTarget position={[0, H - 0.2, 0.3]} targetPosition={[-EW + 0.2, 1.6, 0.8]} intensity={18} angle={0.6} penumbra={0.7} distance={8} castShadow={false} />
       <SpotLightWithTarget position={[0, H - 0.2, 0.3]} targetPosition={[EW - 0.2, 1.6, 0.8]} intensity={18} angle={0.6} penumbra={0.7} distance={8} castShadow={false} />

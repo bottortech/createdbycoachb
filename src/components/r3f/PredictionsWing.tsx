@@ -313,7 +313,7 @@ export default function PredictionsWing({ onSelectPrediction }: PredictionsWingP
       />
 
       {/* ── Floor ── */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[ALCOVE_CX, 0.001, ALCOVE_CZ]} receiveShadow>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[ALCOVE_CX, 0.001, ALCOVE_CZ]}>
         <planeGeometry args={[ALCOVE_W, ALCOVE_D]} />
         <meshStandardMaterial map={floorTex} color="#807060" metalness={0.4} roughness={0.55} />
       </mesh>
@@ -325,7 +325,7 @@ export default function PredictionsWing({ onSelectPrediction }: PredictionsWingP
       </mesh>
 
       {/* ── Back wall (z = ALCOVE_Z_MIN = -9), faces +z into room ── */}
-      <mesh position={[ALCOVE_CX, ALCOVE_HEIGHT / 2, ALCOVE_Z_MIN]} receiveShadow>
+      <mesh position={[ALCOVE_CX, ALCOVE_HEIGHT / 2, ALCOVE_Z_MIN]}>
         <planeGeometry args={[ALCOVE_W, ALCOVE_HEIGHT]} />
         <meshStandardMaterial map={wallTex} color={wc} />
       </mesh>
@@ -334,7 +334,6 @@ export default function PredictionsWing({ onSelectPrediction }: PredictionsWingP
       <mesh
         position={[ALCOVE_X_MIN, ALCOVE_HEIGHT / 2, ALCOVE_CZ]}
         rotation={[0, Math.PI / 2, 0]}
-        receiveShadow
       >
         <planeGeometry args={[ALCOVE_D, ALCOVE_HEIGHT]} />
         <meshStandardMaterial map={wallTex} color={wc} />
@@ -344,7 +343,6 @@ export default function PredictionsWing({ onSelectPrediction }: PredictionsWingP
       <mesh
         position={[ALCOVE_X_MAX, ALCOVE_HEIGHT / 2, ALCOVE_CZ]}
         rotation={[0, -Math.PI / 2, 0]}
-        receiveShadow
       >
         <planeGeometry args={[ALCOVE_D, ALCOVE_HEIGHT]} />
         <meshStandardMaterial map={wallTex} color={wc} />
@@ -354,7 +352,6 @@ export default function PredictionsWing({ onSelectPrediction }: PredictionsWingP
       <mesh
         position={[LEFT_SEG_CX, ALCOVE_HEIGHT / 2, ALCOVE_Z_MAX]}
         rotation={[0, Math.PI, 0]}
-        receiveShadow
       >
         <planeGeometry args={[LEFT_SEG_W, ALCOVE_HEIGHT]} />
         <meshStandardMaterial map={wallTex} color={wc} />
@@ -362,7 +359,6 @@ export default function PredictionsWing({ onSelectPrediction }: PredictionsWingP
       <mesh
         position={[RIGHT_SEG_CX, ALCOVE_HEIGHT / 2, ALCOVE_Z_MAX]}
         rotation={[0, Math.PI, 0]}
-        receiveShadow
       >
         <planeGeometry args={[RIGHT_SEG_W, ALCOVE_HEIGHT]} />
         <meshStandardMaterial map={wallTex} color={wc} />

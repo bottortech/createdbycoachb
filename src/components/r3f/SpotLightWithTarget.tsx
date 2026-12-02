@@ -12,6 +12,9 @@ interface SpotLightWithTargetProps {
   intensity?: number;
   distance?: number;
   color?: string;
+  /** Off by default: every shadow-casting light re-renders the scene into a
+   *  shadow map each frame and adds shadow-map lookups to every receiving
+   *  surface. Opt in only where the shadow is actually visible. */
   castShadow?: boolean;
   shadowMapSize?: number;
 }
@@ -29,7 +32,7 @@ export default function SpotLightWithTarget({
   intensity = 5,
   distance = 12,
   color = "#ffe5c0",
-  castShadow = true,
+  castShadow = false,
   shadowMapSize = 512,
 }: SpotLightWithTargetProps) {
   const lightRef = useRef<THREE.SpotLight>(null);
