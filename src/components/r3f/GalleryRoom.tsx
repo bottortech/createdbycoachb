@@ -1263,8 +1263,12 @@ export default function GalleryRoom({
             roughness={0.65}
             metalness={0.3}
             mirror={0.35}
+            // Half the original 512 reflection resolution (1/4 the pixels to
+            // render and blur each frame). Blur stays [400, 150]: drei steps
+            // the blur by 1/blur in texture space, independent of resolution,
+            // so the — already heavily blurred — reflection keeps its look.
             blur={[400, 150]}
-            resolution={512}
+            resolution={256}
             mixBlur={0.9}
             mixStrength={1.2}
             depthScale={1.0}
