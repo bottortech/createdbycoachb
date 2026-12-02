@@ -305,6 +305,13 @@ export default function GalleryScene() {
     return () => mq.removeEventListener("change", update);
   }, []);
 
+  // `?fps=1` shows the compact FPS / quality badge in any build (production
+  // included) so frame rate can be read on real phones and desktops. Safe to
+  // read window directly: this component is loaded with ssr: false.
+  const [fpsBadge] = useState(
+    () => typeof window !== "undefined" && new URLSearchParams(window.location.search).has("fps")
+  );
+
   const autoTour = mode === "guided";
   const setAutoTour = useCallback((v: boolean) => setMode(v ? "guided" : "manual"), []);
   const portalActive = portalStage !== "none";
@@ -1329,8 +1336,9 @@ export default function GalleryScene() {
       {/* Dev-only diagnostics — gated on NODE_ENV so it's never in the production
           build real visitors get, but stays available locally via `npm run dev`.
           Mobile gets a small tap-to-cycle-quality badge instead of the full panel — the full
-          panel is sized for desktop and was covering the real nav buttons + joystick on phones. */}
-      {process.env.NODE_ENV === "development" && entered && isMobile && (
+          panel is sized for desktop and was covering the real nav buttons + joystick on phones.
+          In production the same badge appears on any device with `?fps=1` in the URL. */}
+      {entered && ((process.env.NODE_ENV === "development" && isMobile) || (process.env.NODE_ENV !== "development" && fpsBadge)) && (
         <button
           onClick={() => setQuality((q) => (q === "high" ? "balanced" : "high"))}
           className="fixed top-16 right-2 z-[200] whitespace-pre rounded bg-black/80 px-2 py-1 text-left font-mono text-[10px] text-lime-300"
