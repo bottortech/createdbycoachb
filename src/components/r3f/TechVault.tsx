@@ -353,7 +353,8 @@ export default function TechVault() {
   return (
     <group>
       {/* ====== ALCOVE LIGHTING — matches gallery warmth + subtle tech accent ====== */}
-      <ambientLight intensity={0.35} color="#fff3e0" />
+      {/* Its ambient light (0.35) lives in GalleryRoom: ambient light is
+          scene-wide, so it must stay on when this alcove is hidden. */}
       <PooledPointLight
         position={[ALCOVE_CX, ALCOVE_HEIGHT - 0.3, ALCOVE_CZ]}
         intensity={4}

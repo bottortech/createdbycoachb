@@ -11,6 +11,7 @@ import { Project } from "../gallery/ProjectModal";
 import { getProject } from "@/data/projects";
 import WallArtwork from "./WallArtwork";
 import SpotLightWithTarget from "./SpotLightWithTarget";
+import DoorwayCulled from "./DoorwayCulled";
 import HiddenLetter from "./HiddenLetter";
 import { DiamondPedestal, EnvelopePedestal, PhonePedestal, ConnectPedestal } from  "./ServicePedestal";
 import type { CharacterOutState } from "./CharacterController";
@@ -1526,12 +1527,22 @@ export default function GalleryRoom({
         </Html>
       )}
 
-      {/* Tech Vault — dedicated alcove branching off the top wall at x=3..4 */}
-      <TechVault />
+      {/* The two alcoves' ambient lights, kept outside the culled groups
+          below: ambient light brightens the whole scene, not just its room. */}
+      <ambientLight intensity={0.35} color="#fff3e0" />
+      <ambientLight intensity={0.28} color="#fff3e0" />
+
+      {/* Tech Vault — dedicated alcove branching off the top wall at x=3..4.
+          Hidden whenever its doorway (x=3..5 on the z=-4 wall) is out of view. */}
+      <DoorwayCulled room={{ min: [0.5, 0, -11], max: [7.5, 3.6, -4] }} doorway={{ min: [3, 0, -4.2], max: [5, 3.6, -3.8] }}>
+        <TechVault />
+      </DoorwayCulled>
       <VaultPulse />
 
       {/* AI Predictions Wing — south alcove at x=-5..0, z=-9..-4, doorway at x=-3.5..-1.5 */}
-      <PredictionsWing onSelectPrediction={onSelectPrediction ?? (() => {})} />
+      <DoorwayCulled room={{ min: [-5, 0, -9], max: [0, 3.6, -4] }} doorway={{ min: [-3.5, 0, -4.2], max: [-1.5, 3.6, -3.8] }}>
+        <PredictionsWing onSelectPrediction={onSelectPrediction ?? (() => {})} />
+      </DoorwayCulled>
 
     </>
   );

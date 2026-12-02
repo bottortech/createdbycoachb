@@ -298,7 +298,8 @@ export default function PredictionsWing({ onSelectPrediction }: PredictionsWingP
   return (
     <group>
       {/* ── Lighting ── */}
-      <ambientLight intensity={0.28} color="#fff3e0" />
+      {/* Its ambient light (0.28) lives in GalleryRoom: ambient light is
+          scene-wide, so it must stay on when this alcove is hidden. */}
       <PooledPointLight
         position={[ALCOVE_CX, ALCOVE_HEIGHT - 0.3, ALCOVE_CZ]}
         intensity={3.5}
