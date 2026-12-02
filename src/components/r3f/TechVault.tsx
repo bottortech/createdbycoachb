@@ -4,6 +4,7 @@ import { useTexture, Text, Html } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { PooledPointLight } from "./LightPool";
+import { textureSrc } from "./textureSrc";
 import { useMemo, useRef, useState } from "react";
 import { getSkillCategory, CHIP_IMAGES } from "@/data/skills";
 
@@ -332,7 +333,7 @@ export default function TechVault() {
   const wallTex = useTexture("/images/gallery/wall.jpg");
   const floorTex = useTexture("/images/gallery/floor.jpg");
   const ceilingTex = useTexture("/images/gallery/ceiling.jpg");
-  const bannerTex = useTexture("/images/tech-vault.png");
+  const bannerTex = useTexture(textureSrc("/images/tech-vault.png"));
 
   useMemo(() => {
     [wallTex, floorTex, ceilingTex].forEach((t) => {

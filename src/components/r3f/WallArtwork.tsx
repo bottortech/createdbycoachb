@@ -4,6 +4,7 @@ import { useRef, useState, type RefObject } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useTexture, Text, Html } from "@react-three/drei";
 import * as THREE from "three";
+import { textureSrc } from "./textureSrc";
 import { Project } from "../gallery/ProjectModal";
 import GalleryLight from "./GalleryLight";
 import type { CharacterOutState } from "./CharacterController";
@@ -94,11 +95,11 @@ export default function WallArtwork({
   const artW = width - (frameBorder + matBorder) * 2;
   const artH = height - (frameBorder + matBorder) * 2;
 
-  const artTexture = useTexture(project.image);
+  const artTexture = useTexture(textureSrc(project.image));
   // plaque.png has no alpha — using 3D geometry instead
   const frameConfig = FRAME_TEXTURES[frameType];
   const hasFrameTexture = Boolean(frameConfig);
-  const frameTexture = useTexture(hasFrameTexture ? frameConfig.src : project.image);
+  const frameTexture = useTexture(hasFrameTexture ? frameConfig.src : textureSrc(project.image));
 
   // Frame plane dimensions — use the PNG's natural aspect ratio
   const frameScale = 1.15;
