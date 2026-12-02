@@ -1,7 +1,7 @@
 "use client";
 
 import { Canvas } from "@react-three/fiber";
-import { useProgress } from "@react-three/drei";
+import { useProgress, PerformanceMonitor } from "@react-three/drei";
 import * as THREE from "three";
 import { Suspense, useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { AnimatePresence, motion } from "framer-motion";
@@ -416,7 +416,21 @@ export default function GalleryScene() {
     camLook: new THREE.Vector3(),
   });
   const fpsRef = useRef(0);
-  const [quality, setQuality] = useState<"high" | "balanced">("high");
+  // Phones/tablets (touch as the primary pointer) start on balanced; desktops
+  // start on high and drop to balanced automatically if FPS stays low (see
+  // the PerformanceMonitor in the Canvas). Safe to read window: ssr: false.
+  const [quality, setQualityState] = useState<"high" | "balanced">(() =>
+    typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches ? "balanced" : "high"
+  );
+  // Once someone picks a quality by hand, the automatic drop leaves it alone.
+  const manualQuality = useRef(false);
+  const setQuality = useCallback((next: React.SetStateAction<"high" | "balanced">) => {
+    manualQuality.current = true;
+    setQualityState(next);
+  }, []);
+  const handlePerfDecline = useCallback(() => {
+    if (!manualQuality.current) setQualityState("balanced");
+  }, []);
   // Counts how many times controlMode has actually transitioned since mount —
   // stays at 1 if it settles into "free" and never flickers back to "scripted".
   const modeChangeCountRef = useRef(0);
@@ -1345,6 +1359,12 @@ export default function GalleryScene() {
           framing={cameraFramingRef}
         />
         <FPSMeter fpsRef={fpsRef} />
+        {/* Auto-drop to balanced when FPS stays under 30 for several
+            consecutive 2.5s samples. Only measured once the visitor has
+            entered and everything has loaded — loading is always slow. */}
+        {entered && sceneLoaded && quality === "high" && (
+          <PerformanceMonitor ms={250} iterations={10} threshold={0.75} bounds={() => [30, 1000]} onDecline={handlePerfDecline} />
+        )}
       </Canvas>
 
       {isMobile && entered && showCharacter && !anyOverlayOpen && (
