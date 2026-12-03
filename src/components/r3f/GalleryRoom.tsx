@@ -154,7 +154,9 @@ export const STOPS: GalleryStop[] = [
   // Labels must match the Gallery Map's STOP_META keys.
   { pos: [-5.5, 1.7, GZ],     lookAt: [-5.5, 1.7, GZ + GW],    label: "Kinlo",                       tier: 2 },
   { pos: [-7.5, 1.7, GZ],     lookAt: [-7.5, 1.7, GZ - GW],    label: "Bottor Learning Foundation",  tier: 3 },
-  { pos: [-10, 1.7, GZ],      lookAt: [-10, 1.7, GZ + GW],     label: "5 Star Craftsmanship",        tier: 3 },
+  // 0.85m toward its (north) wall: the memorial pendant vitrine stands on
+  // the walkway's centerline at x=-9.5, right beside this spot.
+  { pos: [-10, 1.7, GZ + 0.85], lookAt: [-10, 1.7, GZ + GW],   label: "5 Star Craftsmanship",        tier: 3 },
   { pos: [-12.5, 1.7, GZ],    lookAt: [-12.5, 1.7, GZ - GW],   label: "SIX Tune",                    tier: 2 },
   { pos: [-15, 1.7, GZ],      lookAt: [-15, 1.7, GZ + GW],     label: "KLARITY",                     tier: 2 },
   { pos: [-16.5, 1.7, GZ],    lookAt: [-19, 1.9, GZ],          label: "SIX",                         tier: 1 },
@@ -169,8 +171,8 @@ export const STOPS: GalleryStop[] = [
   // each one and keeps the camera's sight line ~0.9m clear of it.
   { pos: [-7.75, 1.5, GZ],    lookAt: [-7.75, 1.4, GZ + GW],   label: "In Memory",                   tier: 1,
     walkView: { avatar: [-6.9, 0, GZ + 1.4], facing: [-7.75, 1.4, GZ + GW], camera: [-7.95, 1.65, GZ - 0.9], look: [-7.75, 1.35, GZ + GW] } },
-  { pos: [-9.5, 1.7, GZ - 0.2], lookAt: [-9.5, 1.18, GZ - 1],  label: "Memorial Pendant",            tier: 1,
-    walkView: { avatar: [-10.35, 0, GZ - 0.25], facing: [-9.5, 1.1, GZ - 1], camera: [-9.2, 1.75, GZ + 0.9], look: [-9.5, 1.15, GZ - 1] } },
+  { pos: [-8.2, 1.75, GZ],    lookAt: [-9.5, 1.55, GZ],        label: "Memorial Pendant",            tier: 1,
+    walkView: { avatar: [-8.9, 0, GZ + 0.9], facing: [-9.5, 1.5, GZ], camera: [-7.9, 1.8, GZ - 0.4], look: [-9.5, 1.55, GZ] } },
   // HIDDEN — routing waypoint only (see getWaypointRoute in GalleryScene.tsx).
   // The Entry Chamber's thin display panel (x:-0.95..0.95, z≈-1) sits between
   // the near-entrance corridor stops and the AI Predictions Wing doorway
@@ -1608,10 +1610,14 @@ export default function GalleryRoom({
         onClick={onTributePortalClick}
       />
 
-      {/* Memorial pendant — glass-domed vitrine at the center of Gallery II
-          (x=-9.5), 1m south of the walkway. Spins slowly; click pauses it.
-          rotationY=0 faces its placard north, toward the walkway. */}
-      <TributeMedallion position={[-9.5, 0, GZ - 1]} rotationY={0} />
+      {/* Memorial pendant — glass-domed vitrine standing in the exact center
+          of Gallery II's walkway (x=-9.5, z=GZ), shown 1.4x so it reads from
+          down the corridor. rotationY=π/2 faces its placard east, toward the
+          entrance visitors walk in from. Clicking it enters the tribute room,
+          same as the memorial frame. Scripted moves route around it
+          (navPath), and its collider blocks free walking. */}
+      <TributeMedallion position={[-9.5, 0, GZ]} rotationY={Math.PI / 2} scale={1.4} onClick={onTributePortalClick} />
+      <SpotLightWithTarget position={[-9.5, H - 0.2, GZ + 0.6]} targetPosition={[-9.5, 1.55, GZ]} intensity={22} angle={0.3} penumbra={0.7} distance={6} color="#ffe2b8" />
 
       {/* "Press E" hint — anchored in 3D space just above and slightly
           in front of the chess-king portal painting on the east wall.

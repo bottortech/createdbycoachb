@@ -570,13 +570,17 @@ export default function GalleryScene() {
   // Shared navigation — the single "move to stop N" used by map clicks,
   // vault clicks and the guided tour; none has its own movement path. Mode
   // changes are the caller's job.
+  const directSnapRef = useRef(directSnap);
+  useEffect(() => {
+    directSnapRef.current = directSnap;
+  }, [directSnap]);
   const navigateToStop = useCallback((destIdx: number) => {
     const currentIdx = Math.round(targetRef.current);
     // Already there, or already mid-transition heading there — do nothing.
     // targetRef reflects the DESTINATION of any in-flight move, not our
     // actual current position, so a repeat click on that same destination
     // must not restart the walk.
-    if (currentIdx === destIdx && (directSnap || pendingWaypoints.current.length > 0 || snapRef.current)) {
+    if (currentIdx === destIdx && (directSnapRef.current || pendingWaypoints.current.length > 0 || snapRef.current)) {
       return;
     }
     pendingWaypoints.current = [];
@@ -589,7 +593,17 @@ export default function GalleryScene() {
     updateTarget(destIdx);
     snapRef.current = false;
     setDirectSnap({ pos: dest.pos, lookAt: dest.lookAt, targetIdx: destIdx });
-  }, [updateTarget, directSnap]);
+  }, [updateTarget]);
+
+  // The guided tour effect below calls navigation through this ref. If it
+  // depended on navigateToStop directly, every move would re-run the effect,
+  // which treats "where am I now" as a fresh start and immediately advances
+  // again — racing through the tour without dwelling, and looping back to
+  // the Tech Vault prompt (the only stop that waits for a click).
+  const navigateRef = useRef(navigateToStop);
+  useEffect(() => {
+    navigateRef.current = navigateToStop;
+  }, [navigateToStop]);
 
   // Handle map piece selection
   const handleMapSelect = useCallback((stopIndex: number) => {
@@ -726,7 +740,7 @@ export default function GalleryScene() {
       }
       guidedSeqIdx.current = nextSeqIdx;
       guidedSettleHandler.current = scheduleDwell;
-      navigateToStop(GUIDED_SEQUENCE[nextSeqIdx]);
+      navigateRef.current(GUIDED_SEQUENCE[nextSeqIdx]);
     };
 
     // Kick off. If we had to reset (user was at the tour end / unknown stop),
@@ -737,7 +751,7 @@ export default function GalleryScene() {
     const startStopIdx = GUIDED_SEQUENCE[guidedSeqIdx.current];
     if (wasAtEndOrUnknown) {
       guidedSettleHandler.current = scheduleDwell;
-      navigateToStop(startStopIdx);
+      navigateRef.current(startStopIdx);
     } else if (startStopIdx === techVaultDoorwayIdx) {
       scheduleDwell();
     } else {
@@ -753,7 +767,7 @@ export default function GalleryScene() {
       guidedResumer.current = null;
       setVaultPromptOpen(false);
     };
-  }, [entered, autoTour, anyOverlayOpen, portalActive, navigateToStop, GUIDED_SEQUENCE, techVaultDoorwayIdx]);
+  }, [entered, autoTour, anyOverlayOpen, portalActive, GUIDED_SEQUENCE, techVaultDoorwayIdx]);
 
   // Tech Vault state — user is "inside" the vault at the Tech Vault stop or any
   // of the hidden case stops. The case key (null or "backend"/"aicore"/...) is

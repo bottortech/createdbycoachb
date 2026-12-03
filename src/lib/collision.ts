@@ -86,7 +86,7 @@ const LOW_OBSTACLES: BoxCollider[] = [
   footprint(17.5, GZ - 0.4, 0.7, 0.7, "service pedestal: commission"),
   footprint(17.5, GZ - 1.2, 0.7, 0.7, "service pedestal: appointments"),
   footprint(10, GZ, 1.4, 1.0, "goat statue"),
-  footprint(-9.5, GZ - 1, 0.6, 0.6, "memorial pendant vitrine"),
+  footprint(-9.5, GZ, 0.85, 0.85, "memorial pendant vitrine"), // 0.55m pedestal at 1.4x scale, + margin
 ];
 
 /** Ground-level colliders for the walkable character (WASD/joystick, free mode). */

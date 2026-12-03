@@ -30,6 +30,11 @@ interface TributeMedallionProps {
   position: [number, number, number];
   /** Optional Y rotation for the whole display (front face direction). */
   rotationY?: number;
+  /** Uniform scale for the whole display (pedestal, dome, medallion). */
+  scale?: number;
+  /** Click action (e.g. enter the tribute room). Without one, a click
+   *  pauses/resumes the spin. */
+  onClick?: () => void;
 }
 
 // Upright JPEG copies of IMG_4191/IMG_4192 (those are iPhone HEIC files
@@ -38,13 +43,18 @@ const FRONT_SRC = "/images/tribute/medallion-front.jpg";
 const BACK_SRC = "/images/tribute/medallion-back.jpg";
 
 const PEDESTAL_TOP_Y = 0.95;
-const MEDALLION_Y = 1.18;
-const MEDALLION_R = 0.045; // ~9 cm diameter — pendant-scale but still readable
+const MEDALLION_Y = 1.14;
+// ~15 cm diameter before the display's scale — was 9 cm, too small to
+// notice from the corridor. The dome (DOME_R) is sized to keep it inside.
+const MEDALLION_R = 0.075;
+const DOME_R = 0.34;
 const ROTATION_PERIOD = 10; // seconds per full revolution
 
 export default function TributeMedallion({
   position,
   rotationY = 0,
+  scale = 1,
+  onClick,
 }: TributeMedallionProps) {
   const medallionRef = useRef<THREE.Group>(null);
   const [paused, setPaused] = useState(false);
@@ -87,6 +97,7 @@ export default function TributeMedallion({
     <group
       position={position}
       rotation={[0, rotationY, 0]}
+      scale={scale}
       onPointerOver={(e) => {
         e.stopPropagation();
         setHovered(true);
@@ -98,7 +109,8 @@ export default function TributeMedallion({
       }}
       onClick={(e) => {
         e.stopPropagation();
-        setPaused((p) => !p);
+        if (onClick) onClick();
+        else setPaused((p) => !p);
       }}
     >
       {/* Subtle warm floor glow under the case — lit-from-within shrine
@@ -196,7 +208,7 @@ export default function TributeMedallion({
       {/* === Glass dome — half sphere covering the medallion === */}
       <mesh position={[0, PEDESTAL_TOP_Y + 0.02, 0]}>
         <sphereGeometry
-          args={[0.22, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2]}
+          args={[DOME_R, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2]}
         />
         <meshStandardMaterial
           color="#ffffff"
@@ -210,7 +222,7 @@ export default function TributeMedallion({
       </mesh>
       {/* Brass ring at the base of the dome (where it meets the pedestal) */}
       <mesh position={[0, PEDESTAL_TOP_Y + 0.025, 0]} rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[0.215, 0.018, 10, 48]} />
+        <torusGeometry args={[DOME_R - 0.005, 0.018, 10, 48]} />
         <meshStandardMaterial
           color="#b89248"
           metalness={0.92}
@@ -283,7 +295,7 @@ export default function TributeMedallion({
             Spins with the medallion which keeps it visually attached. */}
         <Chain
           startY={MEDALLION_R + 0.03}
-          length={0.075}
+          length={0.05}
           links={9}
         />
       </group>
