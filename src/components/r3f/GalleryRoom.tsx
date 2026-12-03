@@ -9,6 +9,18 @@ import dynamic from "next/dynamic";
 import { TDSLoader } from "three/examples/jsm/loaders/TDSLoader.js";
 import { Project } from "../gallery/ProjectModal";
 import { getProject } from "@/data/projects";
+import { findPath, type XZ } from "@/lib/navPath";
+
+// Walking pace for scripted moves (auto tour, map jumps), m/s. A touch
+// brisker than free walking (1.7) so long stretches don't drag;
+// CharacterController scales the walk animation to the actual speed.
+const PATH_SPEED = 1.9;
+// Ease in over the first / out over the last this many meters.
+const PATH_EASE_IN = 0.8;
+const PATH_EASE_OUT = 1.2;
+// Within this distance of the end, the view turns from "look ahead along
+// the route" to the stop's own framing.
+const PATH_LOOK_BLEND = 1.6;
 import WallArtwork from "./WallArtwork";
 import SpotLightWithTarget from "./SpotLightWithTarget";
 import DoorwayCulled from "./DoorwayCulled";
@@ -723,6 +735,7 @@ function GoatStatue({ position, onClick }: { position: [number, number, number];
 
 const _v3a = new THREE.Vector3();
 const _v3b = new THREE.Vector3();
+const _v3c = new THREE.Vector3();
 // Temp scratch for look-at → yaw/pitch math used by the music-room remote.
 const _lookMat = new THREE.Matrix4();
 const _lookQuat = new THREE.Quaternion();
@@ -908,6 +921,13 @@ export default function GalleryRoom({
   const directSmoothPos = useRef(new THREE.Vector3());
   const directSmoothLook = useRef(new THREE.Vector3());
   const directInitialized = useRef(false);
+  // Walkable route for the current directSnap (see navPath.ts): polyline
+  // from where the move started, cumulative lengths, distance walked so far.
+  const pathFor = useRef<typeof directSnap>(null);
+  const pathPts = useRef<XZ[]>([]);
+  const pathCum = useRef<number[]>([]);
+  const pathDist = useRef(0);
+  const pathStartY = useRef(0);
   // Tracks which directSnap object instance onDirectSnapDone has already
   // fired for. GalleryScene's setDirectSnap is a React state update, so a
   // new target isn't visible to this closure until the next render commits
@@ -1147,6 +1167,50 @@ export default function GalleryRoom({
       if (navTarget && Math.abs(_v3a.x) < 1 && _v3a.z > ENTRANCE_SAFE_Z) {
         _v3a.z = ENTRANCE_SAFE_Z;
       }
+      // Walk a route around every wall and object instead of a straight
+      // line (planned once per move, from wherever we are right now).
+      if (pathFor.current !== directSnap) {
+        pathFor.current = directSnap;
+        const pts: XZ[] = [[camera.position.x, camera.position.z], ...findPath([camera.position.x, camera.position.z], [_v3a.x, _v3a.z])];
+        const cum = [0];
+        for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+        pathPts.current = pts;
+        pathCum.current = cum;
+        pathDist.current = 0;
+        pathStartY.current = camera.position.y;
+      }
+      const cum = pathCum.current;
+      const total = cum[cum.length - 1];
+      if (pathDist.current < total - 1e-3) {
+        const remaining = total - pathDist.current;
+        const ease = Math.min(1, 0.3 + pathDist.current / PATH_EASE_IN) * Math.min(1, 0.15 + remaining / PATH_EASE_OUT);
+        pathDist.current = Math.min(total, pathDist.current + PATH_SPEED * ease * dt);
+        const at = (d: number, out: THREE.Vector3) => {
+          const pts = pathPts.current;
+          let i = 1;
+          while (i < cum.length - 1 && cum[i] < d) i++;
+          const seg = cum[i] - cum[i - 1] || 1;
+          const t = Math.min(1, Math.max(0, (d - cum[i - 1]) / seg));
+          return out.set(pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * t, 0, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * t);
+        };
+        const progress = total > 0 ? pathDist.current / total : 1;
+        at(pathDist.current, camera.position);
+        camera.position.y = pathStartY.current + (_v3a.y - pathStartY.current) * progress;
+        // Look ahead along the route, turning to the stop's framing near the end.
+        const ahead = at(Math.min(total, pathDist.current + 1.5), _v3c);
+        ahead.y = camera.position.y;
+        if (ahead.distanceToSquared(camera.position) < 1e-4) ahead.copy(_v3b);
+        const blend = Math.min(1, Math.max(0, 1 - (total - pathDist.current) / PATH_LOOK_BLEND));
+        ahead.lerp(_v3b, blend);
+        directSmoothLook.current.lerp(ahead, 1 - Math.exp(-6 * dt));
+        camera.lookAt(directSmoothLook.current);
+        directSmoothPos.current.copy(camera.position);
+        onProgressChange(Math.min(1, directSnap.targetIdx / TOUR_LAST));
+        onLabelChange(STOPS[directSnap.targetIdx]?.label ?? "");
+        return;
+      }
+
+      // Route walked: settle onto the stop's exact position and framing.
       const rate = 4.5;
       const k = 1 - Math.exp(-rate * dt);
       directSmoothPos.current.lerp(_v3a, k);

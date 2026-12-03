@@ -243,11 +243,18 @@ export default function CharacterController({
       // target reachable only via a doorway/corner — not a straight line
       // from the current position — could leave the character wedged
       // against a wall mid-transition instead of arriving. That's worse
-      // than the cosmetic clip it was meant to fix. Scripted paths route
-      // through curated STOPS waypoints instead (see transitionNeedsDirectSnap).
-      const posLerp = 1 - Math.exp(-3.5 * dt);
-      position.current.x += distX * posLerp;
-      position.current.z += distZ * posLerp;
+      // than the cosmetic clip it was meant to fix. Instead, the proxy itself
+      // now walks a planned route that keeps clear of every wall and object
+      // (GalleryRoom + src/lib/navPath.ts), and the character tracks it
+      // tightly (rate 8: ~0.25m behind at walking pace) so it doesn't cut
+      // the route's corners.
+      const posLerp = 1 - Math.exp(-8 * dt);
+      const stepX = distX * posLerp;
+      const stepZ = distZ * posLerp;
+      position.current.x += stepX;
+      position.current.z += stepZ;
+      // Walk animation at the pace actually being covered (feet don't slide).
+      speedRatio = dt > 0 ? Math.hypot(stepX, stepZ) / dt / MOVE_SPEED_FORWARD : 1;
 
       // Switching from "facing direction of travel" to "facing the
       // destination" (see MOVEMENT_FACING_DIST above) can require a large,

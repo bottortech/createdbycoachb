@@ -5,7 +5,7 @@ import { useProgress, PerformanceMonitor } from "@react-three/drei";
 import * as THREE from "three";
 import { Suspense, useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import GalleryRoom, { STOPS, TOUR_LAST, PORTAL_STOP, VAULT_CASE_START, VAULT_CASE_COUNT, GALLERY_II_ART_START, GALLERY_II_ART_COUNT, BYPASS_PANEL_WEST_IDX, BYPASS_GOAT_WEST_IDX, BYPASS_GOAT_EAST_IDX, MUSIC_ROOM_CAMERA } from "./GalleryRoom";
+import GalleryRoom, { STOPS, TOUR_LAST, PORTAL_STOP, VAULT_CASE_START, VAULT_CASE_COUNT, GALLERY_II_ART_START, GALLERY_II_ART_COUNT, MUSIC_ROOM_CAMERA } from "./GalleryRoom";
 import { BOOKING_PAYMENT_URL, LINKEDIN_URL, GITHUB_URL, ENTERPRISE_PDF_URL } from "@/lib/links";
 import { ENTERPRISE_DESCRIPTION, ENTERPRISE_SERVICES } from "@/data/enterprise";
 import ContactForm from "../ContactForm";
@@ -114,30 +114,6 @@ function guidedDwellMs(stop: (typeof STOPS)[number]): number {
   // medallion turn from front to back (10s per rotation).
   if (stop.label === "Memorial Pendant") return 5500;
   return 3000;
-}
-
-// True when the X/Z segment a→b passes within ~a character width of the
-// entry chamber's display panel (x:-0.95..0.95, z=-1).
-function segmentCrossesPanel(a: readonly number[], b: readonly number[]): boolean {
-  const box = [
-    [a[0], b[0] - a[0], -0.95 - 0.35, 0.95 + 0.35],
-    [a[2], b[2] - a[2], -1 - 0.35, -1 + 0.35],
-  ];
-  let t0 = 0;
-  let t1 = 1;
-  for (const [p, d, lo, hi] of box) {
-    if (Math.abs(d) < 1e-9) {
-      if (p < lo || p > hi) return false;
-      continue;
-    }
-    let ta = (lo - p) / d;
-    let tb = (hi - p) / d;
-    if (ta > tb) [ta, tb] = [tb, ta];
-    t0 = Math.max(t0, ta);
-    t1 = Math.min(t1, tb);
-    if (t0 > t1) return false;
-  }
-  return true;
 }
 
 export default function GalleryScene() {
@@ -584,181 +560,36 @@ export default function GalleryScene() {
     return seq;
   }, [techVaultDoorwayIdx, galleryIIIdx]);
 
-  // True when a stop→stop transition would otherwise detour through unrelated
-  // positions on the STOPS index axis (e.g. doorway idx 2 → vault case idx 16
-  // would visit every gallery stop between them). Non-adjacent stops get a
-  // direct A→B camera lerp instead.
-  const transitionNeedsDirectSnap = useCallback(
-    (fromIdx: number, toIdx: number) => Math.abs(fromIdx - toIdx) > 1,
-    []
-  );
-
-  // --- Doorway-aware routing for direct-snap jumps ---------------------
-  // A raw direct-snap draws one straight line between two arbitrary points,
-  // which is safe within the open corridor (Entry Chamber + Main Gallery +
-  // Gallery II are all one continuous space) but cuts through a solid wall
-  // whenever the jump crosses into/out of one of the two side rooms — e.g. a
-  // straight line from "The Authenticity Shift" (deep in the Predictions
-  // Wing alcove) to "Tech Vault" crosses the Main Gallery's south wall well
-  // outside the doorway gap. Each side room's doorway threshold is already a
-  // real STOPS entry, so routing a cross-zone jump through that stop first
-  // (as its own direct-snap hop) keeps every hop a straight line that stays
-  // inside a doorway gap or the open corridor — verified by hand against the
-  // actual wall/doorway coordinates for every zone pairing below.
-  const PREDICTIONS_DOORWAY_IDX = 3; // "AI Predictions Wing" — sits at the x:-3.5..-1.5 doorway
-  const TECH_VAULT_DOORWAY_IDX = 6; // "Tech Vault" — sits at the x:3..5 doorway
-  const PREDICTIONS_ZONE_INDICES = new Set([3, 4]); // AI Predictions Wing, The Authenticity Shift
-
-  const zoneOf = useCallback(
-    (idx: number): "predictions" | "techvault" | "corridor" => {
-      if (PREDICTIONS_ZONE_INDICES.has(idx)) return "predictions";
-      if (idx === TECH_VAULT_DOORWAY_IDX || (idx >= VAULT_CASE_START && idx < VAULT_CASE_START + VAULT_CASE_COUNT))
-        return "techvault";
-      return "corridor";
-    },
-    []
-  );
-
-  const doorwayIdxOf = useCallback(
-    (zone: "predictions" | "techvault") => (zone === "predictions" ? PREDICTIONS_DOORWAY_IDX : TECH_VAULT_DOORWAY_IDX),
-    []
-  );
-
-  // Stops on either side of the goat statue (x:9.3..10.7 astride the
-  // corridor's spine) — a skip-jump directly between them (e.g. Lush Brows
-  // -> RetroRack Logo) cuts straight through it despite both being in the
-  // open "corridor" zone. "The Standard" (the goat's own viewing stop,
-  // idx 12) is deliberately excluded — that's the intended close-up stop.
-  // Indices shifted +1 from Carla's Creation onward after inserting the
-  // Vision Minds Entertainment stop ahead of them in STOPS.
-  // Gallery II pieces (west wing) are also west of the goat.
-  //
-  // Derived from each stop's position (these were hard-coded indices that
-  // went stale — off by one — when stops were inserted). Corridor stops
-  // west of the statue's footprint vs east of it; hidden routing stops
-  // ("__…"), the unlabeled portal stop and the goat's own stop are left out.
-  const goatSide = (side: "west" | "east") =>
-    new Set(
-      STOPS.flatMap((s, i) => {
-        if (!s.label || s.label.startsWith("__") || s.label === "The Standard" || zoneOf(i) !== "corridor") return [];
-        const x = s.pos[0];
-        return (side === "west" ? x < 9.3 : x > 10.7) ? [i] : [];
-      })
-    );
-  const GOAT_WEST_INDICES = goatSide("west");
-  const GOAT_EAST_INDICES = goatSide("east");
-
-  // Returns the sequence of intermediate stop indices to hop through before
-  // finally reaching toIdx — empty when a direct line between them doesn't
-  // cross anything.
-  //
-  // Any corridor↔predictions crossing routes through BYPASS_PANEL_WEST_IDX
-  // first: a straight line from the entrance-area corridor stops to the AI
-  // Predictions Wing doorway (which is west, x=-2.5) technically threads the
-  // gap beside the Entry Chamber's display panel (x:-0.95..0.95 @ z≈-1), but
-  // only by a sliver — too tight for the character's own width, so it reads
-  // as walking through the wall. Routing through a point that's actually
-  // west of the panel with real clearance (and already on the destination's
-  // side, so it costs no detour) keeps the character visibly walking around
-  // it instead.
-  const getWaypointRoute = useCallback(
-    (fromIdx: number, toIdx: number): number[] => {
-      const waypoints: number[] = [];
-      const pushUnique = (idx: number) => {
-        if (waypoints[waypoints.length - 1] !== idx) waypoints.push(idx);
-      };
-
-      if (GOAT_WEST_INDICES.has(fromIdx) && GOAT_EAST_INDICES.has(toIdx)) {
-        pushUnique(BYPASS_GOAT_WEST_IDX);
-        pushUnique(BYPASS_GOAT_EAST_IDX);
-      } else if (GOAT_EAST_INDICES.has(fromIdx) && GOAT_WEST_INDICES.has(toIdx)) {
-        pushUnique(BYPASS_GOAT_EAST_IDX);
-        pushUnique(BYPASS_GOAT_WEST_IDX);
-      }
-
-      const fromZone = zoneOf(fromIdx);
-      const toZone = zoneOf(toIdx);
-      // Corridor jump whose straight line would cross the entry chamber's
-      // display panel (x:-0.95..0.95 at z=-1; WiggleWoo hangs on it): detour
-      // via the Main Gallery stop just south of it, e.g. Client Reviews
-      // (north of the panel) → Gallery II (south-west of it).
-      if (
-        fromZone === "corridor" && toZone === "corridor" &&
-        fromIdx !== mainGalleryStopIdx && toIdx !== mainGalleryStopIdx &&
-        segmentCrossesPanel(STOPS[fromIdx].pos, STOPS[toIdx].pos)
-      ) {
-        pushUnique(mainGalleryStopIdx);
-      }
-      if (fromZone !== toZone) {
-        if (fromZone === "corridor" && toZone === "predictions") pushUnique(BYPASS_PANEL_WEST_IDX);
-        if (fromZone !== "corridor" && fromIdx !== doorwayIdxOf(fromZone)) pushUnique(doorwayIdxOf(fromZone));
-        if (fromZone === "predictions" && toZone === "corridor") pushUnique(BYPASS_PANEL_WEST_IDX);
-        if (toZone !== "corridor" && toIdx !== doorwayIdxOf(toZone)) pushUnique(doorwayIdxOf(toZone));
-      }
-      return waypoints;
-    },
-    [zoneOf, doorwayIdxOf, mainGalleryStopIdx]
-  );
 
   // Queue of remaining hops (intermediate waypoints + the final destination)
   // for an in-flight doorway-routed jump. Consumed one at a time by
   // handleDirectSnapDone below.
   const pendingWaypoints = useRef<number[]>([]);
 
-  // Shared navigation — the single, reusable "move the camera to stop N"
-  // function. Both manual map clicks and the guided state machine call this;
-  // neither has its own movement path. Mode changes are the caller's job.
-  const goToStop = useCallback((index: number) => {
-    // Cancel any in-flight direct-snap/routed jump — GalleryRoom's useFrame
-    // checks directSnap before the STOPS-lerp branch, so a stale non-null
-    // value here would keep controlling the camera (finishing the OLD
-    // request) and silently ignore this new one until it happened to arrive.
-    setDirectSnap(null);
-    pendingWaypoints.current = [];
-    updateTarget(index);
-    snapRef.current = true;
-  }, [updateTarget]);
 
-  // Same as goToStop, but picks the direct A→B lerp path when the jump would
-  // cause a detour through unrelated STOPS-axis positions. Used by both manual
-  // vault clicks and the guided state machine. Cross-zone jumps (corridor ↔
-  // Predictions Wing ↔ Tech Vault) get routed through the relevant doorway
-  // stop(s) first — see getWaypointRoute — instead of a single unrouted
-  // direct-snap that can cut through a wall.
+  // Shared navigation — the single "move to stop N" used by map clicks,
+  // vault clicks and the guided tour; none has its own movement path. Mode
+  // changes are the caller's job.
   const navigateToStop = useCallback((destIdx: number) => {
     const currentIdx = Math.round(targetRef.current);
     // Already there, or already mid-transition heading there — do nothing.
-    // targetRef reflects the DESTINATION of any in-flight jump, not our
-    // actual current position, so treating a repeat click on that same
-    // destination as a fresh "currentIdx === destIdx, same zone, no routing
-    // needed" request was silently discarding whatever routed multi-hop
-    // path was already correctly carrying us there and falling back to a
-    // raw, unrouted jump instead — worse than doing nothing.
+    // targetRef reflects the DESTINATION of any in-flight move, not our
+    // actual current position, so a repeat click on that same destination
+    // must not restart the walk.
     if (currentIdx === destIdx && (directSnap || pendingWaypoints.current.length > 0 || snapRef.current)) {
       return;
     }
-    // Invalidate any queued hops from an interrupted previous routed jump —
-    // this new request fully supersedes it.
     pendingWaypoints.current = [];
     // Leaving wherever we were: hand the camera back to the follow view.
     cameraFramingRef.current = null;
-    const waypoints = getWaypointRoute(currentIdx, destIdx);
-    if (waypoints.length > 0) {
-      updateTarget(destIdx);
-      snapRef.current = false;
-      pendingWaypoints.current = [...waypoints, destIdx];
-      const firstIdx = pendingWaypoints.current.shift()!;
-      const first = STOPS[firstIdx];
-      setDirectSnap({ pos: first.pos, lookAt: first.lookAt, targetIdx: firstIdx });
-    } else if (transitionNeedsDirectSnap(currentIdx, destIdx)) {
-      const dest = STOPS[destIdx];
-      updateTarget(destIdx);
-      snapRef.current = false;
-      setDirectSnap({ pos: dest.pos, lookAt: dest.lookAt, targetIdx: destIdx });
-    } else {
-      goToStop(destIdx);
-    }
-  }, [goToStop, updateTarget, transitionNeedsDirectSnap, getWaypointRoute, directSnap]);
+    // One move per stop: GalleryRoom plans a walkable route from wherever
+    // the character is now and walks it (src/lib/navPath.ts), so every
+    // move goes around walls, doorways and objects instead of through them.
+    const dest = STOPS[destIdx];
+    updateTarget(destIdx);
+    snapRef.current = false;
+    setDirectSnap({ pos: dest.pos, lookAt: dest.lookAt, targetIdx: destIdx });
+  }, [updateTarget, directSnap]);
 
   // Handle map piece selection
   const handleMapSelect = useCallback((stopIndex: number) => {
@@ -819,8 +650,8 @@ export default function GalleryScene() {
   }, [consumeSettleHandler, snapCharacterTo]);
 
   // Fires when GalleryRoom finishes a direct A→B lerp (vault entry/exit/hop).
-  // If a doorway-routed jump (see navigateToStop/getWaypointRoute) left more
-  // hops queued, advance to the next one instead of finishing — the guided
+  // If hops are queued in pendingWaypoints (none are now: each move is a
+  // single routed walk, see navigateToStop), advance instead of finishing — the guided
   // tour's settle-handler (vault enter/skip prompt) must only fire once, on
   // true final arrival, not after every intermediate doorway hop.
   //
