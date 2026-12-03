@@ -107,6 +107,12 @@ const MUSIC_ROOM_PIECES: ReadonlyArray<{
 // vault cases from there, not a piece to look at), so it's exempt.
 function guidedDwellMs(stop: (typeof STOPS)[number]): number {
   if (stop.label === "Tech Vault") return 150;
+  // "In Memory" — extra pause so the auto-tour gives the memorial
+  // frame a respectful beat before continuing.
+  if (stop.label === "In Memory") return 3200;
+  // "Memorial Pendant" — longer hold so visitors see the spinning
+  // medallion turn from front to back (10s per rotation).
+  if (stop.label === "Memorial Pendant") return 5500;
   return 3000;
 }
 
@@ -524,6 +530,12 @@ export default function GalleryScene() {
     // Gallery II pieces are likewise appended past the vault cases, so the
     // tour walks the west wing (east → west) right after the "Gallery II" stop.
     const galleryIIOrder = Array.from({ length: GALLERY_II_ART_COUNT }, (_, i) => GALLERY_II_ART_START + i);
+    // The memorial pieces sit between Bottor Learning Foundation (x=-7.5)
+    // and 5 Star Craftsmanship (x=-10) on the east → west walk.
+    const memorial = ["In Memory", "Memorial Pendant"].map((l) => STOPS.findIndex((s) => s.label === l)).filter((i) => i >= 0);
+    const fiveStar = STOPS.findIndex((s) => s.label === "5 Star Craftsmanship");
+    const insertAt = galleryIIOrder.indexOf(fiveStar);
+    if (memorial.length && insertAt >= 0) galleryIIOrder.splice(insertAt, 0, ...memorial);
     const seq: number[] = [];
     for (let i = 0; i <= TOUR_LAST; i++) {
       seq.push(i);

@@ -19,11 +19,11 @@ import type { CharacterOutState } from "./CharacterController";
 // Lazy-loaded — not bundled with initial gallery payload
 const MusicRoom = dynamic(() => import("./MusicRoom"), { ssr: false });
 const FoundersStudy = dynamic(() => import("./FoundersStudy"), { ssr: false });
-// Tribute pieces are temporarily hidden from the site. The component
-// files remain in the repo for an easy restore — re-import TributeRoom,
-// TributeFrame, and TributeMedallion below, re-add their mounts in the
-// JSX, restore the "In Memory" and "Memorial Pendant" STOPS, and put
-// the matching entries back in GalleryMap's STOP_META.
+// TributeRoom is a regular (not dynamic) import: dynamic + Suspense
+// sometimes left the room blank on entry while the chunk loaded.
+import TributeRoom from "./TributeRoom";
+import TributeFrame from "./TributeFrame";
+import TributeMedallion from "./TributeMedallion";
 import TechVault from "./TechVault";
 const PredictionsWing = dynamic(() => import("./PredictionsWing"), { ssr: false });
 
@@ -146,6 +146,13 @@ export const STOPS: GalleryStop[] = [
   { pos: [-12.5, 1.7, GZ],    lookAt: [-12.5, 1.7, GZ - GW],   label: "SIX Tune",                    tier: 2 },
   { pos: [-15, 1.7, GZ],      lookAt: [-15, 1.7, GZ + GW],     label: "KLARITY",                     tier: 2 },
   { pos: [-16.5, 1.7, GZ],    lookAt: [-19, 1.9, GZ],          label: "SIX",                         tier: 1 },
+  // Memorial — at the heart of Gallery II (x≈-9.5). The wall frame (portal to
+  // the tribute room) hangs on the north wall in the gap between Kinlo and
+  // 5 Star Craftsmanship; the pendant vitrine stands at the wing's center,
+  // 1m south of the walkway so the tour path and sight lines stay clear.
+  // Kept before the bypass stops: BYPASS_*_IDX count back from the end.
+  { pos: [-7.75, 1.5, GZ],    lookAt: [-7.75, 1.4, GZ + GW],   label: "In Memory",                   tier: 1 },
+  { pos: [-9.5, 1.7, GZ - 0.2], lookAt: [-9.5, 1.18, GZ - 1],  label: "Memorial Pendant",            tier: 1 },
   // HIDDEN — routing waypoint only (see getWaypointRoute in GalleryScene.tsx).
   // The Entry Chamber's thin display panel (x:-0.95..0.95, z≈-1) sits between
   // the near-entrance corridor stops and the AI Predictions Wing doorway
@@ -1502,11 +1509,40 @@ export default function GalleryRoom({
       {portalActive && activePortal === "study" && (
         <FoundersStudy onHireMe={onHireMe} highlightedBookIdx={studyHighlightedBookIdx} />
       )}
-      {/* Tribute room + wall memorial frame + spinning medallion are
-          temporarily hidden. The component files (TributeRoom.tsx,
-          TributeFrame.tsx, TributeMedallion.tsx) and tribute portal
-          state in GalleryScene remain intact for an easy restore — see
-          the comment on the import block above for the restore steps. */}
+      {portalActive && activePortal === "tribute" && (
+        <TributeRoom
+          onPhotoClick={() =>
+            onSelectProject({
+              title: "Jamal Brown",
+              category: "1997 — 2021",
+              image: "/images/brother.jpg",
+              description:
+                "A quiet place in his memory — built into a corner of this gallery. He loved anime, and the soft worlds it carried him to. This room borrows that calm. He's still here in the work.",
+              tags: ["In Memory", "Forever Loved"],
+            })
+          }
+          onBenchClick={onTributeBenchClick}
+        />
+      )}
+
+      {/* Memorial frame — portal to the tribute room. North wall of
+          Gallery II at x=-7.75 (the gap between Kinlo and 5 Star
+          Craftsmanship), museum eye level; rotationY=π faces it south
+          into the corridor. */}
+      {!cameraDisabled && (
+        <TributeFrame
+          position={[-7.75, 1.4, GZ + GW - 0.04]}
+          rotationY={Math.PI}
+          onClick={onTributePortalClick}
+        />
+      )}
+
+      {/* Memorial pendant — glass-domed vitrine at the center of Gallery II
+          (x=-9.5), 1m south of the walkway. Spins slowly; click pauses it.
+          rotationY=0 faces its placard north, toward the walkway. */}
+      {!cameraDisabled && (
+        <TributeMedallion position={[-9.5, 0, GZ - 1]} rotationY={0} />
+      )}
 
       {/* "Press E" hint — anchored in 3D space just above and slightly
           in front of the chess-king portal painting on the east wall.

@@ -8,6 +8,8 @@ import { STOPS } from "./GalleryRoom";
 const STOP_META: Record<string, { thumb: string; type: string }> = {
   "WiggleWoo's Word Quest": { thumb: "/images/ipad-game-view.jpg",        type: "Educational Game / Web App" },
   "The Standard":           { thumb: "/images/goat-statue.png",           type: "Gallery Centerpiece" },
+  "In Memory":              { thumb: "/images/anime-brother.png",         type: "Memorial · Tribute Room" },
+  "Memorial Pendant":       { thumb: "/images/tribute/medallion-front.jpg", type: "Memorial · Spinning Medallion" },
   "Carla's Creation":       { thumb: "/images/carlas-creation.jpg",       type: "Flyer Design" },
   "JB TV":                  { thumb: "/images/jb-tv.jpg",                 type: "Brand Logo / Visual Identity" },
   "Lush Brows":             { thumb: "/images/lush-brows-logo.png",       type: "Logo Design" },

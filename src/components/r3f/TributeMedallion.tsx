@@ -4,6 +4,7 @@ import { Text } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { useEffect, useRef, useState } from "react";
+import { PooledPointLight } from "./LightPool";
 
 /**
  * Memorial pendant medallion in a glass-domed wooden vitrine. Sits
@@ -31,8 +32,10 @@ interface TributeMedallionProps {
   rotationY?: number;
 }
 
-const FRONT_SRC = "/images/IMG_4191.jpg";
-const BACK_SRC = "/images/IMG_4192.jpg";
+// Upright JPEG copies of IMG_4191/IMG_4192 (those are iPhone HEIC files
+// named .jpg, which Chrome and Android can't decode).
+const FRONT_SRC = "/images/tribute/medallion-front.jpg";
+const BACK_SRC = "/images/tribute/medallion-back.jpg";
 
 const PEDESTAL_TOP_Y = 0.95;
 const MEDALLION_Y = 1.18;
@@ -219,7 +222,7 @@ export default function TributeMedallion({
 
       {/* Subtle warm uplight inside the dome — bathes the medallion in
           a soft glow without adding a visible light cone. */}
-      <pointLight
+      <PooledPointLight
         position={[0, PEDESTAL_TOP_Y + 0.05, 0]}
         color="#ffc890"
         intensity={0.5}
