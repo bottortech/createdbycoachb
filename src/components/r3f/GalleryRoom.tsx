@@ -151,8 +151,14 @@ export const STOPS: GalleryStop[] = [
   // 5 Star Craftsmanship; the pendant vitrine stands at the wing's center,
   // 1m south of the walkway so the tour path and sight lines stay clear.
   // Kept before the bypass stops: BYPASS_*_IDX count back from the end.
-  { pos: [-7.75, 1.5, GZ],    lookAt: [-7.75, 1.4, GZ + GW],   label: "In Memory",                   tier: 1 },
-  { pos: [-9.5, 1.7, GZ - 0.2], lookAt: [-9.5, 1.18, GZ - 1],  label: "Memorial Pendant",            tier: 1 },
+  // Both pieces sit lower than the artworks (frame centered at 1.4m,
+  // medallion at 1.18m), so a default stop would put the avatar's body
+  // between the camera and the piece. walkView stands the avatar beside
+  // each one and keeps the camera's sight line ~0.9m clear of it.
+  { pos: [-7.75, 1.5, GZ],    lookAt: [-7.75, 1.4, GZ + GW],   label: "In Memory",                   tier: 1,
+    walkView: { avatar: [-6.9, 0, GZ + 1.4], facing: [-7.75, 1.4, GZ + GW], camera: [-7.95, 1.65, GZ - 0.9], look: [-7.75, 1.35, GZ + GW] } },
+  { pos: [-9.5, 1.7, GZ - 0.2], lookAt: [-9.5, 1.18, GZ - 1],  label: "Memorial Pendant",            tier: 1,
+    walkView: { avatar: [-10.35, 0, GZ - 0.25], facing: [-9.5, 1.1, GZ - 1], camera: [-9.2, 1.75, GZ + 0.9], look: [-9.5, 1.15, GZ - 1] } },
   // HIDDEN — routing waypoint only (see getWaypointRoute in GalleryScene.tsx).
   // The Entry Chamber's thin display panel (x:-0.95..0.95, z≈-1) sits between
   // the near-entrance corridor stops and the AI Predictions Wing doorway
