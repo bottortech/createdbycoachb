@@ -1,19 +1,25 @@
 import * as THREE from "three";
 
 // Avatars a visitor can walk the 3D gallery with. Every entry must be a
-// Mixamo-rigged FBX (any "mixamorigN:" bone prefix works — see
-// prepareCharacter). The walk/turn/idle clips in /character-movement are
-// shared by all of them.
+// Mixamo-rigged FBX, or a GLB converted from one with
+// scripts/convert-characters.mjs (any "mixamorigN:" bone prefix works — see
+// prepareCharacter). The walk/turn/idle clips in
+// /character-movement/animations.glb are shared by all of them.
 export interface CharacterDef {
   id: string;
   name: string;
   path: string;
   /** Standing height in meters once placed in the gallery. */
   height: number;
+  /** GLB characters converted from a Mixamo FBX: the FBX's Phong material
+   *  settings, re-created at load time so shading matches the original
+   *  (glTF only stores PBR materials). */
+  phong?: { specular: string; shininess: number };
 }
 
 export const CHARACTERS: CharacterDef[] = [
-  { id: "coachb", name: "Coach B", path: "/character-movement/coachb.fbx", height: 1.78 },
+  // GLB: 398 KB vs the 2.2 MB coachb.fbx it was converted from.
+  { id: "coachb", name: "Coach B", path: "/character-movement/coachb.glb", height: 1.78, phong: { specular: "#000000", shininess: 20 } },
   // The original Mixamo avatar — kept for the upcoming character picker.
   { id: "classic", name: "Classic", path: "/character-movement/character-base.fbx", height: 1.76 },
 ];

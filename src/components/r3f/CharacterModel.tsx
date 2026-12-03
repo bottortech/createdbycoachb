@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo } from "react";
-import { useFBX } from "@react-three/drei";
+import { useFBX, useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import { ACTIVE_CHARACTER, prepareCharacter } from "./characters";
 
@@ -36,10 +36,22 @@ function downscaleTexture(texture: THREE.Texture) {
   }
 }
 
+/** The active character's loaded scene (mesh + skeleton). GLB or FBX is
+ *  decided once from the file type, so each variant calls one hook
+ *  unconditionally. Loads are cached: CharacterModel and AnimationController
+ *  get the same object. */
+export const useCharacterObject: () => THREE.Group = ACTIVE_CHARACTER.path.endsWith(".glb")
+  ? function useGlbCharacter() {
+      return useGLTF(ACTIVE_CHARACTER.path).scene;
+    }
+  : function useFbxCharacter() {
+      return useFBX(ACTIVE_CHARACTER.path);
+    };
+
 /** Loads the active Mixamo character mesh + skeleton, scaled to its
  *  configured height. Purely visual — no position/animation logic. */
 export default function CharacterModel() {
-  const fbx = useFBX(ACTIVE_CHARACTER.path);
+  const fbx = useCharacterObject();
   const { scale } = useMemo(() => prepareCharacter(fbx, ACTIVE_CHARACTER), [fbx]);
 
   useEffect(() => {
@@ -48,6 +60,21 @@ export default function CharacterModel() {
       if (mesh.isMesh) {
         mesh.castShadow = true;
         mesh.receiveShadow = true;
+
+        // GLB characters: swap glTF's PBR material back to the Phong material
+        // the source FBX used, so shading matches the original exactly.
+        const phong = ACTIVE_CHARACTER.phong;
+        if (phong && (mesh.material as THREE.Material).type === "MeshStandardMaterial") {
+          const std = mesh.material as THREE.MeshStandardMaterial;
+          mesh.material = new THREE.MeshPhongMaterial({
+            name: std.name,
+            map: std.map,
+            color: std.color,
+            specular: new THREE.Color(phong.specular),
+            shininess: phong.shininess,
+          });
+          std.dispose();
+        }
 
         const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
         materials.forEach((mat) => {

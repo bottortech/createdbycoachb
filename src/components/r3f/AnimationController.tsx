@@ -1,9 +1,9 @@
 "use client";
 
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef } from "react";
-import { useFBX, useAnimations } from "@react-three/drei";
+import { useGLTF, useAnimations } from "@react-three/drei";
 import * as THREE from "three";
-import CharacterModel from "./CharacterModel";
+import CharacterModel, { useCharacterObject } from "./CharacterModel";
 import { ACTIVE_CHARACTER, prepareCharacter, stripMixamoPrefix } from "./characters";
 
 // Retargets a Mixamo clip onto the active character: track names lose their
@@ -25,13 +25,10 @@ function retargetClip(clip: THREE.AnimationClip, hipsRatio: number): THREE.Anima
 
 export type MovementState = "idle" | "walk" | "walkBack" | "turnLeft" | "turnRight";
 
-const CLIP_PATHS: Record<MovementState, string> = {
-  idle: "/character-movement/breathing-idle.fbx",
-  walk: "/character-movement/walking.fbx",
-  walkBack: "/character-movement/walking-backwards.fbx",
-  turnLeft: "/character-movement/left-turn.fbx",
-  turnRight: "/character-movement/right-turn.fbx",
-};
+// All five Mixamo clips in one meshopt-compressed GLB (353 KB vs 2.6 MB for
+// the five source FBX files), named by MovementState. Regenerate with
+// scripts/convert-characters.mjs.
+const ANIMATIONS_PATH = "/character-movement/animations.glb";
 
 // Basic crossfade for now — Phase 4 is where blend quality gets tuned further.
 const FADE_SECONDS = 0.35;
@@ -98,27 +95,25 @@ export interface AnimationControllerHandle {
 const AnimationController = forwardRef<AnimationControllerHandle>(function AnimationController(_props, ref) {
   const group = useRef<THREE.Group>(null);
 
-  const idleFbx = useFBX(CLIP_PATHS.idle);
-  const walkFbx = useFBX(CLIP_PATHS.walk);
-  const walkBackFbx = useFBX(CLIP_PATHS.walkBack);
-  const turnLeftFbx = useFBX(CLIP_PATHS.turnLeft);
-  const turnRightFbx = useFBX(CLIP_PATHS.turnRight);
-  const characterFbx = useFBX(ACTIVE_CHARACTER.path);
+  const { animations } = useGLTF(ANIMATIONS_PATH);
+  const characterFbx = useCharacterObject();
 
   const clips = useMemo(() => {
     // All clips come from the same Mixamo skeleton; the idle clip's first
     // frame gives that skeleton's hip height. Within 3% counts as the same
     // build (e.g. the classic avatar) and is left untouched.
     const { hipsHeight } = prepareCharacter(characterFbx, ACTIVE_CHARACTER);
-    const idleHips = idleFbx.animations[0]?.tracks.find((t) => /Hips\.position$/.test(t.name));
+    const source = (name: MovementState) => animations.find((a) => a.name === name);
+    const idleHips = source("idle")?.tracks.find((t) => /Hips\.position$/.test(t.name));
     const sourceHips = idleHips ? idleHips.values[1] : hipsHeight;
     const rawRatio = sourceHips > 0 ? hipsHeight / sourceHips : 1;
     const hipsRatio = Math.abs(rawRatio - 1) < 0.03 ? 1 : rawRatio;
 
     // Idle is left completely untouched — it looks good as-is and has no
     // horizontal root motion to strip anyway.
-    const named = (src: THREE.Group, name: MovementState, stripRootMotion: boolean) => {
-      let clip = src.animations[0] ? retargetClip(src.animations[0], hipsRatio) : undefined;
+    const named = (name: MovementState, stripRootMotion: boolean) => {
+      const src = source(name);
+      let clip = src ? retargetClip(src, hipsRatio) : undefined;
       if (clip) {
         clip.name = name;
         if (stripRootMotion) clip = stripHipsRootMotion(clip);
@@ -126,13 +121,13 @@ const AnimationController = forwardRef<AnimationControllerHandle>(function Anima
       return clip;
     };
     return [
-      named(idleFbx, "idle", false),
-      named(walkFbx, "walk", true),
-      named(walkBackFbx, "walkBack", true),
-      named(turnLeftFbx, "turnLeft", true),
-      named(turnRightFbx, "turnRight", true),
+      named("idle", false),
+      named("walk", true),
+      named("walkBack", true),
+      named("turnLeft", true),
+      named("turnRight", true),
     ].filter(Boolean) as THREE.AnimationClip[];
-  }, [idleFbx, walkFbx, walkBackFbx, turnLeftFbx, turnRightFbx, characterFbx]);
+  }, [animations, characterFbx]);
 
   const { actions } = useAnimations(clips, group);
   const currentState = useRef<MovementState>("idle");
