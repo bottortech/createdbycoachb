@@ -5,7 +5,7 @@ import { useProgress, PerformanceMonitor } from "@react-three/drei";
 import * as THREE from "three";
 import { Suspense, useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import GalleryRoom, { STOPS, TOUR_LAST, PORTAL_STOP, VAULT_CASE_START, VAULT_CASE_COUNT, GALLERY_II_ART_START, GALLERY_II_ART_COUNT, MUSIC_ROOM_CAMERA } from "./GalleryRoom";
+import GalleryRoom, { STOPS, TOUR_LAST, PORTAL_STOP, VAULT_CASE_START, GALLERY_II_ART_START, GALLERY_II_ART_COUNT, MUSIC_ROOM_CAMERA } from "./GalleryRoom";
 import { BOOKING_PAYMENT_URL, LINKEDIN_URL, GITHUB_URL, ENTERPRISE_PDF_URL } from "@/lib/links";
 import { ENTERPRISE_DESCRIPTION, ENTERPRISE_SERVICES } from "@/data/enterprise";
 import ContactForm from "../ContactForm";
@@ -106,7 +106,8 @@ const MUSIC_ROOM_PIECES: ReadonlyArray<{
 // a pass-through waypoint in guided mode (the tour flies straight into the
 // vault cases from there, not a piece to look at), so it's exempt.
 function guidedDwellMs(stop: (typeof STOPS)[number]): number {
-  if (stop.label === "Tech Vault") return 150;
+  // Brief look in from the doorway before walking into the vault.
+  if (stop.label === "Tech Vault") return 1500;
   // "In Memory" — extra pause so the auto-tour gives the memorial
   // frame a respectful beat before continuing.
   if (stop.label === "In Memory") return 3200;
@@ -521,43 +522,31 @@ export default function GalleryScene() {
     []
   );
 
-  // Guided tour stop sequence. The vault cases aren't adjacent to the gallery
-  // stops in the STOPS array, so the tour visits them as a detour right after
-  // the Tech Vault doorway peek. Snake order across the cases (back row L→R,
-  // then front row R→L) so the camera doesn't jog across the vault.
+  // Guided tour stop sequence (indices into STOPS).
   const GUIDED_SEQUENCE = useMemo<number[]>(() => {
-    const vaultOrder = [0, 1, 2, 6, 5, 4, 3].map((o) => VAULT_CASE_START + o);
-    // Gallery II pieces are likewise appended past the vault cases, so the
-    // tour walks the west wing (east → west) right after the "Gallery II" stop.
+    // Gallery II pieces live past the vault cases in STOPS, east → west.
     const galleryIIOrder = Array.from({ length: GALLERY_II_ART_COUNT }, (_, i) => GALLERY_II_ART_START + i);
-    // The memorial pieces sit between Bottor Learning Foundation (x=-7.5)
-    // and 5 Star Craftsmanship (x=-10) on the east → west walk.
-    const memorial = ["In Memory", "Memorial Pendant"].map((l) => STOPS.findIndex((s) => s.label === l)).filter((i) => i >= 0);
-    const fiveStar = STOPS.findIndex((s) => s.label === "5 Star Craftsmanship");
-    const insertAt = galleryIIOrder.indexOf(fiveStar);
-    if (memorial.length && insertAt >= 0) galleryIIOrder.splice(insertAt, 0, ...memorial);
-    // Route (one loop, no backtracking): entrance → Main Gallery → Client
-    // Reviews → straight into Gallery II, walking west to SIX (memorial
-    // pieces on the way) → back east into the AI Predictions Wing → Tech
-    // Vault and its cases → east down the main corridor to Services.
+    // The tour, in order (agreed with Coach B, Dec 2026). One loop, no
+    // backtracking: entrance piece → testimonials → Gallery II walking west
+    // to SIX → the memorial on the walk back → AI Predictions Wing → one
+    // look inside the Tech Vault → east down the main corridor, ending at
+    // Services. The "Main Gallery" overview and the individual vault cases
+    // stay on the map but aren't tour stops.
     const byLabel = (l: string) => STOPS.findIndex((s) => s.label === l);
-    const clientReviews = byLabel("Client Reviews");
-    const predictionsDoorway = byLabel("AI Predictions Wing");
-    const predictionsAlcove = byLabel("__predictions_alcove");
     const seq: number[] = [
-      ...Array.from({ length: clientReviews + 1 }, (_, i) => i),
+      byLabel("WiggleWoo's Word Quest"),
+      byLabel("Client Reviews"),
       galleryIIIdx,
       ...galleryIIOrder,
-      predictionsDoorway,
-      predictionsAlcove,
+      byLabel("Memorial Pendant"),
+      byLabel("In Memory"),
+      byLabel("AI Predictions Wing"),
+      byLabel("__predictions_alcove"),
       techVaultDoorwayIdx,
-      ...vaultOrder,
+      byLabel("__vault_overview"),
     ];
     for (let i = techVaultDoorwayIdx + 1; i <= TOUR_LAST; i++) seq.push(i);
-    // Any main stop not placed above (e.g. one added to STOPS later) still
-    // gets visited, at the end rather than silently dropped.
-    for (let i = 0; i <= TOUR_LAST; i++) if (!seq.includes(i)) seq.push(i);
-    return seq;
+    return seq.filter((i) => i >= 0);
   }, [techVaultDoorwayIdx, galleryIIIdx]);
 
 
@@ -702,27 +691,6 @@ export default function GalleryScene() {
     const scheduleDwell = () => {
       const stopIdx = GUIDED_SEQUENCE[guidedSeqIdx.current];
 
-      // Tech Vault doorway — pause and let the user decide whether to enter
-      // the vault or skip straight to the next gallery piece. No timer; the
-      // tour resumes only when the user clicks a prompt button.
-      if (stopIdx === techVaultDoorwayIdx) {
-        setVaultPromptOpen(true);
-        guidedResumer.current = (choice) => {
-          setVaultPromptOpen(false);
-          guidedResumer.current = null;
-          if (choice === "enter") {
-            // Next sequence entry is the first vault case — advance normally.
-            advance();
-          } else {
-            // Jump past all vault cases in the sequence, then advance to the
-            // next gallery stop (Carla's).
-            guidedSeqIdx.current += VAULT_CASE_COUNT;
-            advance();
-          }
-        };
-        return;
-      }
-
       const stop = STOPS[stopIdx];
       guidedDwellTimer.current = setTimeout(() => {
         guidedDwellTimer.current = null;
@@ -744,16 +712,12 @@ export default function GalleryScene() {
     };
 
     // Kick off. If we had to reset (user was at the tour end / unknown stop),
-    // fly to the first stop and dwell there so they see it. If we're already
-    // sitting at the Tech Vault doorway (e.g. prompt was interrupted by an
-    // overlay), re-open the prompt rather than auto-advancing into the vault.
-    // Otherwise skip the initial dwell and move to the next stop immediately.
+    // walk to the first stop and dwell there so they see it. Otherwise skip
+    // the initial dwell and move to the next stop immediately.
     const startStopIdx = GUIDED_SEQUENCE[guidedSeqIdx.current];
     if (wasAtEndOrUnknown) {
       guidedSettleHandler.current = scheduleDwell;
       navigateRef.current(startStopIdx);
-    } else if (startStopIdx === techVaultDoorwayIdx) {
-      scheduleDwell();
     } else {
       advance();
     }

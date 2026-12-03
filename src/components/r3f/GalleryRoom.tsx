@@ -173,6 +173,11 @@ export const STOPS: GalleryStop[] = [
     walkView: { avatar: [-6.9, 0, GZ + 1.4], facing: [-7.75, 1.4, GZ + GW], camera: [-7.95, 1.65, GZ - 0.9], look: [-7.75, 1.35, GZ + GW] } },
   { pos: [-8.2, 1.75, GZ],    lookAt: [-9.5, 1.55, GZ],        label: "Memorial Pendant",            tier: 1,
     walkView: { avatar: [-8.9, 0, GZ + 0.9], facing: [-9.5, 1.5, GZ], camera: [-7.9, 1.8, GZ - 0.4], look: [-9.5, 1.55, GZ] } },
+  // Tech Vault overview — the auto tour's single stop inside the vault:
+  // east end of the aisle between the two rows of cases, looking west down
+  // both rows. (The tour no longer visits each case; visitors click them.)
+  { pos: [6.6, 2.2, -8.6],    lookAt: [1.5, 1.0, -8.7],         label: "__vault_overview",            tier: 3,
+    walkView: { avatar: [6.65, 0, -8.75], facing: [1.5, 1.0, -8.75], camera: [7.15, 2.15, -8.1], look: [2.2, 0.95, -8.8] } },
   // HIDDEN — routing waypoint only (see getWaypointRoute in GalleryScene.tsx).
   // The Entry Chamber's thin display panel (x:-0.95..0.95, z≈-1) sits between
   // the near-entrance corridor stops and the AI Predictions Wing doorway
