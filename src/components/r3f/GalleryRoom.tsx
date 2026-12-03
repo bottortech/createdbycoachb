@@ -1535,20 +1535,19 @@ export default function GalleryRoom({
           Gallery II at x=-7.75 (the gap between Kinlo and 5 Star
           Craftsmanship), museum eye level; rotationY=π faces it south
           into the corridor. */}
-      {!cameraDisabled && (
-        <TributeFrame
-          position={[-7.75, 1.4, GZ + GW - 0.04]}
-          rotationY={Math.PI}
-          onClick={onTributePortalClick}
-        />
-      )}
+      {/* Not gated on cameraDisabled: that flag is true whenever the visitor
+          walks freely (the default mode since the walking character), which
+          hid both memorial pieces outside the auto tour. */}
+      <TributeFrame
+        position={[-7.75, 1.4, GZ + GW - 0.04]}
+        rotationY={Math.PI}
+        onClick={onTributePortalClick}
+      />
 
       {/* Memorial pendant — glass-domed vitrine at the center of Gallery II
           (x=-9.5), 1m south of the walkway. Spins slowly; click pauses it.
           rotationY=0 faces its placard north, toward the walkway. */}
-      {!cameraDisabled && (
-        <TributeMedallion position={[-9.5, 0, GZ - 1]} rotationY={0} />
-      )}
+      <TributeMedallion position={[-9.5, 0, GZ - 1]} rotationY={0} />
 
       {/* "Press E" hint — anchored in 3D space just above and slightly
           in front of the chess-king portal painting on the east wall.

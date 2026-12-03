@@ -116,6 +116,30 @@ function guidedDwellMs(stop: (typeof STOPS)[number]): number {
   return 3000;
 }
 
+// True when the X/Z segment a→b passes within ~a character width of the
+// entry chamber's display panel (x:-0.95..0.95, z=-1).
+function segmentCrossesPanel(a: readonly number[], b: readonly number[]): boolean {
+  const box = [
+    [a[0], b[0] - a[0], -0.95 - 0.35, 0.95 + 0.35],
+    [a[2], b[2] - a[2], -1 - 0.35, -1 + 0.35],
+  ];
+  let t0 = 0;
+  let t1 = 1;
+  for (const [p, d, lo, hi] of box) {
+    if (Math.abs(d) < 1e-9) {
+      if (p < lo || p > hi) return false;
+      continue;
+    }
+    let ta = (lo - p) / d;
+    let tb = (hi - p) / d;
+    if (ta > tb) [ta, tb] = [tb, ta];
+    t0 = Math.max(t0, ta);
+    t1 = Math.min(t1, tb);
+    if (t0 > t1) return false;
+  }
+  return true;
+}
+
 export default function GalleryScene() {
   // useProgress works outside the Canvas — it reads a global Zustand store
   // populated by Three.js's DefaultLoadingManager as textures/models load.
@@ -536,12 +560,27 @@ export default function GalleryScene() {
     const fiveStar = STOPS.findIndex((s) => s.label === "5 Star Craftsmanship");
     const insertAt = galleryIIOrder.indexOf(fiveStar);
     if (memorial.length && insertAt >= 0) galleryIIOrder.splice(insertAt, 0, ...memorial);
-    const seq: number[] = [];
-    for (let i = 0; i <= TOUR_LAST; i++) {
-      seq.push(i);
-      if (i === galleryIIIdx) seq.push(...galleryIIOrder);
-      if (i === techVaultDoorwayIdx) seq.push(...vaultOrder);
-    }
+    // Route (one loop, no backtracking): entrance → Main Gallery → Client
+    // Reviews → straight into Gallery II, walking west to SIX (memorial
+    // pieces on the way) → back east into the AI Predictions Wing → Tech
+    // Vault and its cases → east down the main corridor to Services.
+    const byLabel = (l: string) => STOPS.findIndex((s) => s.label === l);
+    const clientReviews = byLabel("Client Reviews");
+    const predictionsDoorway = byLabel("AI Predictions Wing");
+    const predictionsAlcove = byLabel("__predictions_alcove");
+    const seq: number[] = [
+      ...Array.from({ length: clientReviews + 1 }, (_, i) => i),
+      galleryIIIdx,
+      ...galleryIIOrder,
+      predictionsDoorway,
+      predictionsAlcove,
+      techVaultDoorwayIdx,
+      ...vaultOrder,
+    ];
+    for (let i = techVaultDoorwayIdx + 1; i <= TOUR_LAST; i++) seq.push(i);
+    // Any main stop not placed above (e.g. one added to STOPS later) still
+    // gets visited, at the end rather than silently dropped.
+    for (let i = 0; i <= TOUR_LAST; i++) if (!seq.includes(i)) seq.push(i);
     return seq;
   }, [techVaultDoorwayIdx, galleryIIIdx]);
 
@@ -593,11 +632,21 @@ export default function GalleryScene() {
   // Indices shifted +1 from Carla's Creation onward after inserting the
   // Vision Minds Entertainment stop ahead of them in STOPS.
   // Gallery II pieces (west wing) are also west of the goat.
-  const GOAT_WEST_INDICES = new Set([
-    8, 9, 10, 11, // Carla's Creation, JB TV, Lush Brows, RetroRack
-    ...Array.from({ length: GALLERY_II_ART_COUNT }, (_, i) => GALLERY_II_ART_START + i),
-  ]);
-  const GOAT_EAST_INDICES = new Set([13, 14, 15, 16, 17, 18, 19]); // RetroRack Logo .. Services
+  //
+  // Derived from each stop's position (these were hard-coded indices that
+  // went stale — off by one — when stops were inserted). Corridor stops
+  // west of the statue's footprint vs east of it; hidden routing stops
+  // ("__…"), the unlabeled portal stop and the goat's own stop are left out.
+  const goatSide = (side: "west" | "east") =>
+    new Set(
+      STOPS.flatMap((s, i) => {
+        if (!s.label || s.label.startsWith("__") || s.label === "The Standard" || zoneOf(i) !== "corridor") return [];
+        const x = s.pos[0];
+        return (side === "west" ? x < 9.3 : x > 10.7) ? [i] : [];
+      })
+    );
+  const GOAT_WEST_INDICES = goatSide("west");
+  const GOAT_EAST_INDICES = goatSide("east");
 
   // Returns the sequence of intermediate stop indices to hop through before
   // finally reaching toIdx — empty when a direct line between them doesn't
@@ -629,6 +678,17 @@ export default function GalleryScene() {
 
       const fromZone = zoneOf(fromIdx);
       const toZone = zoneOf(toIdx);
+      // Corridor jump whose straight line would cross the entry chamber's
+      // display panel (x:-0.95..0.95 at z=-1; WiggleWoo hangs on it): detour
+      // via the Main Gallery stop just south of it, e.g. Client Reviews
+      // (north of the panel) → Gallery II (south-west of it).
+      if (
+        fromZone === "corridor" && toZone === "corridor" &&
+        fromIdx !== mainGalleryStopIdx && toIdx !== mainGalleryStopIdx &&
+        segmentCrossesPanel(STOPS[fromIdx].pos, STOPS[toIdx].pos)
+      ) {
+        pushUnique(mainGalleryStopIdx);
+      }
       if (fromZone !== toZone) {
         if (fromZone === "corridor" && toZone === "predictions") pushUnique(BYPASS_PANEL_WEST_IDX);
         if (fromZone !== "corridor" && fromIdx !== doorwayIdxOf(fromZone)) pushUnique(doorwayIdxOf(fromZone));
@@ -637,7 +697,7 @@ export default function GalleryScene() {
       }
       return waypoints;
     },
-    [zoneOf, doorwayIdxOf]
+    [zoneOf, doorwayIdxOf, mainGalleryStopIdx]
   );
 
   // Queue of remaining hops (intermediate waypoints + the final destination)
