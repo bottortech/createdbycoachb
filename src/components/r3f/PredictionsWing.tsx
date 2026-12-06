@@ -476,8 +476,10 @@ export default function PredictionsWing({ onSelectPrediction }: PredictionsWingP
       />
 
       {/* Accent frame — inside the door wall, left of the doorway (the side
-          walls now hold prediction boards) */}
-      <group position={[LEFT_SEG_CX, 1.85, ALCOVE_Z_MAX - 0.015]} rotation={[0, Math.PI, 0]}>
+          walls now hold prediction boards). Mounted 4cm off the wall: at
+          1.5cm its gold backing board poked through to the corridor side,
+          showing as a bare gold rectangle beside the doorway from Gallery II. */}
+      <group position={[LEFT_SEG_CX, 1.85, ALCOVE_Z_MAX - 0.04]} rotation={[0, Math.PI, 0]}>
         <mesh position={[0, 0, -0.014]}>
           <boxGeometry args={[1.2, 0.85, 0.014]} />
           <meshStandardMaterial color="#c9a84c" metalness={0.7} roughness={0.3} />
