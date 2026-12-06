@@ -2,7 +2,7 @@
 
 import { useRef, useMemo, useState, useEffect, type RefObject } from "react";
 import { useFrame, useThree, useLoader } from "@react-three/fiber";
-import { useTexture, Html, Text, MeshReflectorMaterial } from "@react-three/drei";
+import { useTexture, Html, Text } from "@react-three/drei";
 import * as THREE from "three";
 import { tile } from "./tiledTexture";
 import { PooledPointLight } from "./LightPool";
@@ -27,6 +27,7 @@ import SpotLightWithTarget from "./SpotLightWithTarget";
 import DoorwayCulled from "./DoorwayCulled";
 import GalleryThree, { G3_X_MIN, G3_X_MAX } from "./GalleryThree";
 import WallTrim from "./WallTrim";
+import { Doorway, GrandOpening, HangingSign, PolishedFloorMaterial } from "./Architecture";
 import HiddenLetter from "./HiddenLetter";
 import { DiamondPedestal, EnvelopePedestal, PhonePedestal, ConnectPedestal } from  "./ServicePedestal";
 import type { CharacterOutState } from "./CharacterController";
@@ -903,7 +904,6 @@ export default function GalleryRoom({
   onTributeBenchClick,
   onSelectPrediction,
   navTarget = null,
-  quality = "high",
   characterStateRef,
 }: GalleryRoomProps) {
   const { camera: renderCamera } = useThree();
@@ -1357,28 +1357,7 @@ export default function GalleryRoom({
           Shrunk from the old 35×15 plane to prevent Z-fighting with Gallery II floor. */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[9.5, 0, GZ]} receiveShadow>
         <planeGeometry args={[19, GW * 2]} />
-        {quality === "high" ? (
-          <MeshReflectorMaterial
-            map={tile(floorTex, 19, GW * 2, "surface")}
-            color="#908478"
-            roughness={0.65}
-            metalness={0.3}
-            mirror={0.35}
-            // Half the original 512 reflection resolution (1/4 the pixels to
-            // render and blur each frame). Blur stays [400, 150]: drei steps
-            // the blur by 1/blur in texture space, independent of resolution,
-            // so the — already heavily blurred — reflection keeps its look.
-            blur={[400, 150]}
-            resolution={256}
-            mixBlur={0.9}
-            mixStrength={1.2}
-            depthScale={1.0}
-            minDepthThreshold={0.4}
-            maxDepthThreshold={1.4}
-          />
-        ) : (
-          <meshStandardMaterial map={tile(floorTex, 19, GW * 2, "surface")} color="#908478" roughness={0.65} metalness={0.3} />
-        )}
+        <PolishedFloorMaterial map={tile(floorTex, 19, GW * 2, "surface")} />
       </mesh>
 
       {/* Main Gallery ceiling — scoped to corridor only, matches floor */}
@@ -1402,6 +1381,15 @@ export default function GalleryRoom({
 
       {/* Baseboards + ceiling shadow line along every wall (3 draw calls) */}
       <WallTrim />
+
+      {/* Visual audit phase 2: finished doorways, Gallery III's grand
+          opening, and matching wing signs. */}
+      <Doorway x0={-3.5} x1={-1.5} z={GZ - GW} wallTex={wallTex} />
+      <Doorway x0={3} x1={5} z={GZ - GW} wallTex={wallTex} />
+      <GrandOpening x0={G3_X_MIN} x1={G3_X_MAX} z={GZ + GW} />
+      <HangingSign src="/images/signs/gallery-iii.png" position={[(G3_X_MIN + G3_X_MAX) / 2, 2.98, GZ + GW]} rotationY={Math.PI} width={1.5} />
+      <HangingSign src="/images/signs/gallery-ii.png" position={[-4.6, 3.05, GZ]} rotationY={Math.PI / 2} width={1.5} />
+      <HangingSign src="/images/signs/main-gallery.png" position={[2.4, 3.05, GZ]} rotationY={-Math.PI / 2} width={1.5} />
 
       {/* ── Gallery II — west wing, x=-19..0, same corridor as Main Gallery ────────
           North wall z=+1, South wall z=-4, runs in -X direction from entry.
@@ -1428,7 +1416,7 @@ export default function GalleryRoom({
       </mesh>
       {/* Floor extension */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-9.5, 0, GZ]} receiveShadow>
-        <planeGeometry args={[19, GW * 2]} /><meshStandardMaterial map={tile(floorTex, 19, GW * 2, "surface")} color="#908478" metalness={0.4} roughness={0.55} />
+        <planeGeometry args={[19, GW * 2]} /><PolishedFloorMaterial map={tile(floorTex, 19, GW * 2, "surface")} />
       </mesh>
       {/* Ceiling extension */}
       <mesh position={[-9.5, H, GZ]} rotation={[Math.PI / 2, 0, 0]}>

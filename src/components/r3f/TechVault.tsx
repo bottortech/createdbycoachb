@@ -4,6 +4,7 @@ import { useTexture, Text, Html } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { tile } from "./tiledTexture";
+import { PolishedFloorMaterial } from "./Architecture";
 import { PooledPointLight } from "./LightPool";
 import { textureSrc } from "./textureSrc";
 import { useMemo, useRef, useState } from "react";
@@ -375,7 +376,7 @@ export default function TechVault() {
       {/* Floor */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[ALCOVE_CX, 0.001, ALCOVE_CZ]}>
         <planeGeometry args={[ALCOVE_W, ALCOVE_D]} />
-        <meshStandardMaterial map={tile(floorTex, ALCOVE_W, ALCOVE_D, "surface")} color="#908478" metalness={0.4} roughness={0.55} />
+        <PolishedFloorMaterial map={tile(floorTex, ALCOVE_W, ALCOVE_D, "surface")} />
       </mesh>
 
       {/* Ceiling */}
@@ -412,22 +413,7 @@ export default function TechVault() {
         <meshStandardMaterial map={tile(wallTex, rightSegWidth, ALCOVE_HEIGHT, "wall")} color="#a8a4a0" />
       </mesh>
 
-      {/* Doorway frame — subtle gold border around the entrance (at shared wall z=ALCOVE_Z_MAX) */}
-      {/* Top lintel */}
-      <mesh position={[(DOOR_X_MIN + DOOR_X_MAX) / 2, 2.6, ALCOVE_Z_MAX]}>
-        <boxGeometry args={[DOOR_X_MAX - DOOR_X_MIN + 0.08, 0.06, 0.08]} />
-        <meshStandardMaterial color="#8a6a2e" emissive="#c9a84c" emissiveIntensity={0.2} metalness={0.85} roughness={0.35} />
-      </mesh>
-      {/* Left jamb */}
-      <mesh position={[DOOR_X_MIN, 1.3, ALCOVE_Z_MAX]}>
-        <boxGeometry args={[0.04, 2.6, 0.08]} />
-        <meshStandardMaterial color="#8a6a2e" emissive="#c9a84c" emissiveIntensity={0.2} metalness={0.85} roughness={0.35} />
-      </mesh>
-      {/* Right jamb */}
-      <mesh position={[DOOR_X_MAX, 1.3, ALCOVE_Z_MAX]}>
-        <boxGeometry args={[0.04, 2.6, 0.08]} />
-        <meshStandardMaterial color="#8a6a2e" emissive="#c9a84c" emissiveIntensity={0.2} metalness={0.85} roughness={0.35} />
-      </mesh>
+      {/* Doorway frame: walnut casing + header, drawn by <Doorway> in GalleryRoom. */}
       {/* TECH VAULT banner above the door — PNG image facing into the gallery.
           Cutout rendering (alphaTest + no transparent) so "transparent" pixels
           with black-baked RGB don't flicker or fringe the banner. */}

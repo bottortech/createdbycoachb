@@ -5,6 +5,7 @@ import * as THREE from "three";
 import { tile } from "./tiledTexture";
 import SpotLightWithTarget from "./SpotLightWithTarget";
 import { PooledPointLight } from "./LightPool";
+import { PolishedFloorMaterial } from "./Architecture";
 
 // Gallery III — open wing running north off the entrance, through the gap in
 // the north wall between Kinlo (Gallery II) and Vision Minds (Main Gallery).
@@ -34,7 +35,7 @@ export default function GalleryThree({ wallTex, floorTex, ceilingTex }: GalleryT
       {/* Floor + ceiling */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[CX, 0, CZ]} receiveShadow>
         <planeGeometry args={[G3_X_MAX - G3_X_MIN, LEN]} />
-        <meshStandardMaterial map={tile(floorTex, G3_X_MAX - G3_X_MIN, LEN, "surface")} color="#908478" metalness={0.4} roughness={0.55} />
+        <PolishedFloorMaterial map={tile(floorTex, G3_X_MAX - G3_X_MIN, LEN, "surface")} />
       </mesh>
       <mesh rotation={[Math.PI / 2, 0, 0]} position={[CX, H, CZ]}>
         <planeGeometry args={[G3_X_MAX - G3_X_MIN, LEN]} />

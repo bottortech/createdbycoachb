@@ -5,6 +5,7 @@ import { useFrame } from "@react-three/fiber";
 import { useTexture, Text, Html } from "@react-three/drei";
 import * as THREE from "three";
 import { tile } from "./tiledTexture";
+import { PolishedFloorMaterial } from "./Architecture";
 import { PooledPointLight } from "./LightPool";
 import { getPublishedPredictions } from "@/data/predictions";
 import { PREDICTION_STATUS_META, type PredictionMeta } from "@/types/prediction";
@@ -318,7 +319,7 @@ export default function PredictionsWing({ onSelectPrediction }: PredictionsWingP
       {/* ── Floor ── */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[ALCOVE_CX, 0.001, ALCOVE_CZ]}>
         <planeGeometry args={[ALCOVE_W, ALCOVE_D]} />
-        <meshStandardMaterial map={tile(floorTex, ALCOVE_W, ALCOVE_D, "surface")} color="#807060" metalness={0.4} roughness={0.55} />
+        <PolishedFloorMaterial map={tile(floorTex, ALCOVE_W, ALCOVE_D, "surface")} color="#807060" />
       </mesh>
 
       {/* ── Ceiling ── */}
@@ -373,42 +374,7 @@ export default function PredictionsWing({ onSelectPrediction }: PredictionsWingP
         <meshStandardMaterial color="#222" metalness={0.7} roughness={0.4} />
       </mesh>
 
-      {/* ── Doorway frame — gold trim at z=-4 ── */}
-      {/* Top lintel */}
-      <mesh
-        position={[(DOOR_X_MIN + DOOR_X_MAX) / 2, 2.6, ALCOVE_Z_MAX]}
-      >
-        <boxGeometry args={[DOOR_X_MAX - DOOR_X_MIN + 0.08, 0.06, 0.08]} />
-        <meshStandardMaterial
-          color="#8a6a2e"
-          emissive="#c9a84c"
-          emissiveIntensity={0.22}
-          metalness={0.85}
-          roughness={0.35}
-        />
-      </mesh>
-      {/* Left jamb */}
-      <mesh position={[DOOR_X_MIN, 1.3, ALCOVE_Z_MAX]}>
-        <boxGeometry args={[0.04, 2.6, 0.08]} />
-        <meshStandardMaterial
-          color="#8a6a2e"
-          emissive="#c9a84c"
-          emissiveIntensity={0.22}
-          metalness={0.85}
-          roughness={0.35}
-        />
-      </mesh>
-      {/* Right jamb */}
-      <mesh position={[DOOR_X_MAX, 1.3, ALCOVE_Z_MAX]}>
-        <boxGeometry args={[0.04, 2.6, 0.08]} />
-        <meshStandardMaterial
-          color="#8a6a2e"
-          emissive="#c9a84c"
-          emissiveIntensity={0.22}
-          metalness={0.85}
-          roughness={0.35}
-        />
-      </mesh>
+      {/* Doorway frame: walnut casing + header, drawn by <Doorway> in GalleryRoom. */}
 
       {/* ── Wing sign above doorway — PNG banner, identical setup to Tech Vault ── */}
       <mesh position={[(DOOR_X_MIN + DOOR_X_MAX) / 2, 3.0, ALCOVE_Z_MAX + 0.06]}>

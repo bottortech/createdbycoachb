@@ -43,6 +43,8 @@ const WALLS: BoxCollider[] = [
   wallAlongZ(-3.75, 1, 17, "gallery III west wall"),
   wallAlongZ(1.25, 1, 17, "gallery III east wall"),
   wallAlongX(17, -3.75, 1.25, "gallery III end wall"),
+  footprint(-3.75, 1, 0.38, 0.38, "gallery III west pilaster"),
+  footprint(1.25, 1, 0.38, 0.38, "gallery III east pilaster"),
 
   // --- Main Gallery corridor (x:0..19, z:-4..1) ---
   wallAlongX(1, 1.25, 20, "main gallery north wall (east of Gallery III)"),
