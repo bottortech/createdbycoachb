@@ -48,8 +48,41 @@ function buildGrid(colliders: BoxCollider[], clearance: number): Uint8Array {
   return blocked;
 }
 
+/** Blocks every open cell that can't be walked to from `seed` (e.g. the
+ *  sealed strip behind the entrance wall), so nothing plans a route into —
+ *  or places the character in — a pocket that's open but unreachable. */
+function keepReachable(blocked: Uint8Array, seed: XZ): Uint8Array {
+  const start = rowOf(seed[1]) * COLS + colOf(seed[0]);
+  if (blocked[start]) return blocked;
+  const reached = new Uint8Array(COLS * ROWS);
+  const queue = [start];
+  reached[start] = 1;
+  for (let i = 0; i < queue.length; i++) {
+    const cur = queue[i];
+    const r = Math.floor(cur / COLS);
+    const c = cur % COLS;
+    if (r > 0 && !blocked[cur - COLS] && !reached[cur - COLS]) { reached[cur - COLS] = 1; queue.push(cur - COLS); }
+    if (r < ROWS - 1 && !blocked[cur + COLS] && !reached[cur + COLS]) { reached[cur + COLS] = 1; queue.push(cur + COLS); }
+    if (c > 0 && !blocked[cur - 1] && !reached[cur - 1]) { reached[cur - 1] = 1; queue.push(cur - 1); }
+    if (c < COLS - 1 && !blocked[cur + 1] && !reached[cur + 1]) { reached[cur + 1] = 1; queue.push(cur + 1); }
+  }
+  for (let i = 0; i < blocked.length; i++) if (!reached[i]) blocked[i] = 1;
+  return blocked;
+}
+
+// Seed: the character's spawn spot in the corridor by the entrance.
+const REACHABLE_SEED: XZ = [0, -0.4];
+
 let grid: Uint8Array | null = null;
-const getGrid = () => (grid ??= buildGrid(GALLERY_COLLIDERS, PATH_CLEARANCE));
+const getGrid = () => (grid ??= keepReachable(buildGrid(GALLERY_COLLIDERS, PATH_CLEARANCE), REACHABLE_SEED));
+
+/** The point itself if the character can stand there and reach it from the
+ *  gallery; otherwise the nearest point that is. */
+export function nearestWalkable([x, z]: XZ): XZ {
+  if (isWalkable([x, z])) return [x, z];
+  const i = nearestFree(x, z);
+  return [cx(i % COLS), cz(Math.floor(i / COLS))];
+}
 
 
 /** True when the point is inside the walkable (cleared) area. */

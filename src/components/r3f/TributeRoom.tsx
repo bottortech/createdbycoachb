@@ -1,7 +1,7 @@
 "use client";
 
 import { Billboard, Text } from "@react-three/drei";
-import { useFrame } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { useEffect, useMemo, useRef, useState } from "react";
 
@@ -1895,7 +1895,28 @@ interface TributeRoomProps {
    *  camera between standing-entry view and a closer "seated" view. */
   onBenchClick?: () => void;
 }
+/** Sets the scene fog's range; returns the previous one (outside the
+ *  component: it mutates the scene's fog). */
+function setFogRange(scene: THREE.Scene, near: number, far: number): [number, number] | null {
+  if (!(scene.fog instanceof THREE.Fog)) return null;
+  const prev: [number, number] = [scene.fog.near, scene.fog.far];
+  scene.fog.near = near;
+  scene.fog.far = far;
+  return prev;
+}
+
 export default function TributeRoom({ onPhotoClick, onBenchClick }: TributeRoomProps = {}) {
+  // The gallery's fog (dark gray, fully opaque by 25m) swallowed this
+  // garden: its sky dome (24m radius), mountains and most of the scene sat
+  // at or past that limit, so the room read as a near-black screen. Push the
+  // fog well past the sky dome while the room is open; restore on exit.
+  const scene = useThree((st) => st.scene);
+  useEffect(() => {
+    const saved = setFogRange(scene, 60, 160);
+    return () => {
+      if (saved) setFogRange(scene, saved[0], saved[1]);
+    };
+  }, [scene]);
   // Mount log so we can confirm the dynamic import resolved + the room
   // actually rendered, separate from any visual glitch.
   useEffect(() => {

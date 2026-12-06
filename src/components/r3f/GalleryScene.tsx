@@ -36,6 +36,15 @@ import FPSMeter from "./FPSMeter";
 import { LightPool, lightPoolStats } from "./LightPool";
 import MazeRoom from "./MazeRoom";
 import { generateMaze, solveMaze, cellAt, type Maze } from "@/lib/maze";
+import { nearestWalkable } from "@/lib/navPath";
+
+/** A stop's floor spot, moved to the nearest point the character can
+ *  actually stand on and reach (some stops' camera spots sit just behind a
+ *  wall, e.g. the entrance one). */
+function standableSpot(p: readonly [number, number, number]): [number, number, number] {
+  const [x, z] = nearestWalkable([p[0], p[2]]);
+  return [x, p[1], z];
+}
 
 // Shown to visitors who reach the center of the maze room: 10% off a
 // project with Coach B (code confirmed by Coach B, Dec 2026).
@@ -682,9 +691,9 @@ export default function GalleryScene() {
     if (!stop) return;
     if (stop.walkView) {
       const v = stop.walkView;
-      placeAvatar(v.avatar, v.facing, { camera: v.camera, look: v.look });
+      placeAvatar(standableSpot(v.avatar), v.facing, { camera: v.camera, look: v.look });
     } else {
-      placeAvatar(stop.pos, stop.lookAt);
+      placeAvatar(standableSpot(stop.pos), stop.lookAt);
     }
   }, [placeAvatar]);
 
@@ -956,7 +965,11 @@ export default function GalleryScene() {
   // muted; the user opts in to ambient audio via the unmute pill.
   const handleTributePortalClick = useCallback(() => {
     if (portalStage !== "none") return;
-    portalReturnStop.current = Math.max(0, Math.min(LAST, Math.round(targetRef.current)));
+    // The tribute room is entered from the memorial pendant vitrine, so
+    // come back out beside it — not at whatever stop the tour last targeted
+    // (often the entrance, whose spot sits just behind a wall).
+    const pendantIdx = STOPS.findIndex((s) => s.label === "Memorial Pendant");
+    portalReturnStop.current = pendantIdx >= 0 ? pendantIdx : Math.max(0, Math.min(LAST, Math.round(targetRef.current)));
     setMode("manual");
     setActivePortal("tribute");
     setPortalStage("entering");
@@ -1156,9 +1169,11 @@ export default function GalleryScene() {
   const handlePortalExit = useCallback(() => {
     if (portalStage !== "inside") return;
     setPortalStage("exiting");
-    // Snap the gallery target to the return stop so STOPS resumes there cleanly after override releases
-    updateTarget(portalReturnStop.current);
-    snapRef.current = true;
+    // Resume at the return stop. The character is placed there directly once
+    // the exit animation ends (below) — the old STOPS-axis glide back could
+    // pass through walls and leave the camera inside one.
+    const returnStop = portalReturnStop.current;
+    updateTarget(returnStop);
     // Restore gallery music on the way out
     if (audioRef.current && musicPlaying) fadeAudio(audioRef.current, 0.3, 900);
     // Fade tribute audio out if it was playing.
@@ -1172,8 +1187,9 @@ export default function GalleryScene() {
       setActivePortal(null);
       setTributeMuted(true);
       setTributeSeated(false);
+      snapCharacterTo(returnStop);
     }, PORTAL_ANIM_MS);
-  }, [portalStage, fadeAudio, updateTarget, musicPlaying, tributeMuted]);
+  }, [portalStage, fadeAudio, updateTarget, musicPlaying, tributeMuted, snapCharacterTo]);
 
   useEffect(() => {
     const t = setTimeout(() => { if (!entered) handleEnter(); }, 6000);
