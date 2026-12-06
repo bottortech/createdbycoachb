@@ -46,16 +46,23 @@ interface TributeMedallionProps {
 
 // Upright JPEG copies of IMG_4191/IMG_4192 (those are iPhone HEIC files
 // named .jpg, which Chrome and Android can't decode).
-const FRONT_SRC = "/images/tribute/medallion-front.jpg";
-const BACK_SRC = "/images/tribute/medallion-back.jpg";
+// The pendant's two faces, cropped tightly from the photos of the real
+// pendant (medallion-front/back.jpg show it lying on a table, which made the
+// disc read as wood grain with a tiny pendant in the middle).
+const FRONT_SRC = "/images/tribute/medallion-front-face.jpg";
+const BACK_SRC = "/images/tribute/medallion-back-face.jpg";
 
 const PEDESTAL_TOP_Y = 0.95;
-const MEDALLION_Y = 1.14;
+const MEDALLION_Y = 1.19;
 // ~15 cm diameter before the display's scale — was 9 cm, too small to
 // notice from the corridor. The dome (DOME_R) is sized to keep it inside.
-const MEDALLION_R = 0.075;
-const DOME_R = 0.34;
-const ROTATION_PERIOD = 10; // seconds per full revolution
+const MEDALLION_R = 0.085;
+// Bell jar sized to sit on the pedestal's 0.5m top: a glass cylinder plus a
+// rounded cap, tall enough for the hanging medallion and its chain.
+const DOME_R = 0.22;
+const JAR_BASE_Y = 0.97; // PEDESTAL_TOP_Y + half the top step
+const JAR_WALL_H = 0.34;
+const ROTATION_PERIOD = 14; // seconds per turn — slow enough to read each face // seconds per full revolution
 
 export default function TributeMedallion({
   position,
@@ -165,28 +172,14 @@ export default function TributeMedallion({
         <meshStandardMaterial color="#3a2818" roughness={0.7} />
       </mesh>
 
-      {/* Engraved gold trim — torus rings at the top and bottom of the
-          column. Gives the case a museum-piece formality. */}
-      <mesh position={[0, PEDESTAL_TOP_Y - 0.06, 0]} rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[0.225, 0.012, 10, 48]} />
-        <meshStandardMaterial
-          color="#b89248"
-          metalness={0.92}
-          roughness={0.28}
-          emissive="#5a3a18"
-          emissiveIntensity={0.22}
-        />
-      </mesh>
-      <mesh position={[0, 0.13, 0]} rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[0.245, 0.012, 10, 48]} />
-        <meshStandardMaterial
-          color="#b89248"
-          metalness={0.92}
-          roughness={0.28}
-          emissive="#5a3a18"
-          emissiveIntensity={0.22}
-        />
-      </mesh>
+      {/* Gold trim bands hugging the (square) column at its top and bottom —
+          gives the case a museum-piece formality without sticking out. */}
+      {[PEDESTAL_TOP_Y - 0.075, 0.135].map((y) => (
+        <mesh key={y} position={[0, y, 0]}>
+          <boxGeometry args={[0.436, 0.026, 0.436]} />
+          <meshStandardMaterial color="#b89248" metalness={0.92} roughness={0.28} emissive="#5a3a18" emissiveIntensity={0.22} />
+        </mesh>
+      ))}
 
       {/* Jamal's portrait — gold-framed on the front face of the column,
           above the name placard. Unlit (meshBasicMaterial) so it always
@@ -245,24 +238,28 @@ export default function TributeMedallion({
         </Text>
       </group>
 
-      {/* === Glass dome — half sphere covering the medallion === */}
-      <mesh position={[0, PEDESTAL_TOP_Y + 0.02, 0]}>
-        <sphereGeometry
-          args={[DOME_R, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2]}
-        />
-        <meshStandardMaterial
-          color="#ffffff"
-          transparent
-          opacity={hovered ? 0.18 : 0.12}
-          roughness={0.05}
-          metalness={0.0}
-          side={THREE.DoubleSide}
-          depthWrite={false}
-        />
-      </mesh>
-      {/* Brass ring at the base of the dome (where it meets the pedestal) */}
-      <mesh position={[0, PEDESTAL_TOP_Y + 0.025, 0]} rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[DOME_R - 0.005, 0.018, 10, 48]} />
+      {/* === Glass bell jar — cylinder wall + rounded cap, sitting on the
+          pedestal top === */}
+      {[
+        <cylinderGeometry key="wall" args={[DOME_R, DOME_R, JAR_WALL_H, 40, 1, true]} />,
+        <sphereGeometry key="cap" args={[DOME_R, 40, 16, 0, Math.PI * 2, 0, Math.PI / 2]} />,
+      ].map((geo, i) => (
+        <mesh key={i} position={[0, i === 0 ? JAR_BASE_Y + JAR_WALL_H / 2 : JAR_BASE_Y + JAR_WALL_H, 0]}>
+          {geo}
+          <meshStandardMaterial
+            color="#ffffff"
+            transparent
+            opacity={hovered ? 0.18 : 0.12}
+            roughness={0.05}
+            metalness={0.0}
+            side={THREE.DoubleSide}
+            depthWrite={false}
+          />
+        </mesh>
+      ))}
+      {/* Gold collar where the jar meets the pedestal */}
+      <mesh position={[0, JAR_BASE_Y + 0.008, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[DOME_R + 0.004, 0.014, 10, 48]} />
         <meshStandardMaterial
           color="#b89248"
           metalness={0.92}
@@ -335,8 +332,8 @@ export default function TributeMedallion({
             Spins with the medallion which keeps it visually attached. */}
         <Chain
           startY={MEDALLION_R + 0.03}
-          length={0.05}
-          links={9}
+          length={0.16}
+          links={16}
         />
       </group>
     </group>

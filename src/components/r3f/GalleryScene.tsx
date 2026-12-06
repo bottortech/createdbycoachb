@@ -143,9 +143,6 @@ const MUSIC_ROOM_PIECES: ReadonlyArray<{
 function guidedDwellMs(stop: (typeof STOPS)[number]): number {
   // Brief look in from the doorway before walking into the vault.
   if (stop.label === "Tech Vault") return 1500;
-  // "In Memory" — extra pause so the auto-tour gives the memorial
-  // frame a respectful beat before continuing.
-  if (stop.label === "In Memory") return 3200;
   // "Memorial Pendant" — longer hold so visitors see the spinning
   // medallion turn from front to back (10s per rotation).
   if (stop.label === "Memorial Pendant") return 5500;
@@ -586,7 +583,6 @@ export default function GalleryScene() {
       galleryIIIdx,
       ...galleryIIOrder,
       byLabel("Memorial Pendant"),
-      byLabel("In Memory"),
       byLabel("AI Predictions Wing"),
       byLabel("__predictions_alcove"),
       techVaultDoorwayIdx,

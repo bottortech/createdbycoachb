@@ -34,7 +34,6 @@ const FoundersStudy = dynamic(() => import("./FoundersStudy"), { ssr: false });
 // TributeRoom is a regular (not dynamic) import: dynamic + Suspense
 // sometimes left the room blank on entry while the chunk loaded.
 import TributeRoom from "./TributeRoom";
-import TributeFrame from "./TributeFrame";
 import TributeMedallion from "./TributeMedallion";
 import TechVault from "./TechVault";
 const PredictionsWing = dynamic(() => import("./PredictionsWing"), { ssr: false });
@@ -169,8 +168,6 @@ export const STOPS: GalleryStop[] = [
   // medallion at 1.18m), so a default stop would put the avatar's body
   // between the camera and the piece. walkView stands the avatar beside
   // each one and keeps the camera's sight line ~0.9m clear of it.
-  { pos: [-7.75, 1.5, GZ],    lookAt: [-7.75, 1.4, GZ + GW],   label: "In Memory",                   tier: 1,
-    walkView: { avatar: [-6.9, 0, GZ + 1.4], facing: [-7.75, 1.4, GZ + GW], camera: [-7.95, 1.65, GZ - 0.9], look: [-7.75, 1.35, GZ + GW] } },
   { pos: [-8.2, 1.75, GZ],    lookAt: [-9.5, 1.55, GZ],        label: "Memorial Pendant",            tier: 1,
     walkView: { avatar: [-8.9, 0, GZ + 0.9], facing: [-9.5, 1.5, GZ], camera: [-7.9, 1.8, GZ - 0.4], look: [-9.5, 1.55, GZ] } },
   // Tech Vault overview — the auto tour's single stop inside the vault:
@@ -1617,18 +1614,6 @@ export default function GalleryRoom({
         />
       )}
 
-      {/* Memorial frame — portal to the tribute room. North wall of
-          Gallery II at x=-7.75 (the gap between Kinlo and 5 Star
-          Craftsmanship), museum eye level; rotationY=π faces it south
-          into the corridor. */}
-      {/* Not gated on cameraDisabled: that flag is true whenever the visitor
-          walks freely (the default mode since the walking character), which
-          hid both memorial pieces outside the auto tour. */}
-      <TributeFrame
-        position={[-7.75, 1.4, GZ + GW - 0.04]}
-        rotationY={Math.PI}
-        onClick={onTributePortalClick}
-      />
 
       {/* Memorial pendant — glass-domed vitrine standing in the exact center
           of Gallery II's walkway (x=-9.5, z=GZ), shown 1.4x so it reads from
