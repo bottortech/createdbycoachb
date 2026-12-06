@@ -36,19 +36,22 @@ const GZ = -1.5;
 // Full-height room walls (H=3.6) — block both the ground-level character
 // and the 3rd-person camera (which sits at ~1.6m).
 const WALLS: BoxCollider[] = [
-  // --- Entry Chamber ---
-  wallAlongX(2, -3, 3, "entry front wall"),
-  wallAlongX(1.2, 2, 4, "entry right accent wall"),
+  // --- Entry ---
   wallAlongX(-1, -0.95, 0.95, "entry display panel"),
 
+  // --- Gallery III — open wing north off the entrance (x:-3.75..1.25, z:1..17) ---
+  wallAlongZ(-3.75, 1, 17, "gallery III west wall"),
+  wallAlongZ(1.25, 1, 17, "gallery III east wall"),
+  wallAlongX(17, -3.75, 1.25, "gallery III end wall"),
+
   // --- Main Gallery corridor (x:0..19, z:-4..1) ---
-  wallAlongX(1, 0, 20, "main gallery north wall"),
+  wallAlongX(1, 1.25, 20, "main gallery north wall (east of Gallery III)"),
   wallAlongX(-4, 0, 3, "main gallery south wall (west of Tech Vault doorway)"),
   wallAlongX(-4, 5, 20, "main gallery south wall (east of Tech Vault doorway)"),
   wallAlongZ(19, -4, 1, "main gallery east end wall"),
 
   // --- Gallery II west wing (x:-19..0, z:-4..1) ---
-  wallAlongX(1, -19, 0, "gallery II north wall"),
+  wallAlongX(1, -19, -3.75, "gallery II north wall (west of Gallery III)"),
   wallAlongX(-4, -19, -3.5, "gallery II south wall (west of Predictions doorway)"),
   wallAlongX(-4, -1.5, 0, "gallery II south wall (east of Predictions doorway)"),
   wallAlongZ(-19, -4, 1, "gallery II west end wall"),

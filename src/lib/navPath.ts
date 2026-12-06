@@ -14,7 +14,7 @@ const CELL = 0.1;
 const MIN_X = -19.6;
 const MAX_X = 19.6;
 const MIN_Z = -11.6;
-const MAX_Z = 2.6;
+const MAX_Z = 17.6; // Gallery III runs north to z=17
 const COLS = Math.ceil((MAX_X - MIN_X) / CELL);
 const ROWS = Math.ceil((MAX_Z - MIN_Z) / CELL);
 

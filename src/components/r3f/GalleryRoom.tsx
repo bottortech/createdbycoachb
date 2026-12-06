@@ -24,6 +24,7 @@ const PATH_LOOK_BLEND = 1.6;
 import WallArtwork from "./WallArtwork";
 import SpotLightWithTarget from "./SpotLightWithTarget";
 import DoorwayCulled from "./DoorwayCulled";
+import GalleryThree, { G3_X_MIN, G3_X_MAX } from "./GalleryThree";
 import HiddenLetter from "./HiddenLetter";
 import { DiamondPedestal, EnvelopePedestal, PhonePedestal, ConnectPedestal } from  "./ServicePedestal";
 import type { CharacterOutState } from "./CharacterController";
@@ -173,6 +174,8 @@ export const STOPS: GalleryStop[] = [
   // Tech Vault overview — the auto tour's single stop inside the vault:
   // east end of the aisle between the two rows of cases, looking west down
   // both rows. (The tour no longer visits each case; visitors click them.)
+  // Gallery III — the open wing north off the entrance (map toggle target).
+  { pos: [-1.25, 1.7, 1.6],   lookAt: [-1.25, 1.7, 17],          label: "Gallery III",                 tier: 1 },
   { pos: [6.6, 2.2, -8.6],    lookAt: [1.5, 1.0, -8.7],         label: "__vault_overview",            tier: 3,
     walkView: { avatar: [6.65, 0, -8.75], facing: [1.5, 1.0, -8.75], camera: [7.15, 2.15, -8.1], look: [2.2, 0.95, -8.8] } },
   // HIDDEN — routing waypoint only (see getWaypointRoute in GalleryScene.tsx).
@@ -1375,43 +1378,32 @@ export default function GalleryRoom({
           <meshStandardMaterial map={floorTex} color="#908478" roughness={0.65} metalness={0.3} />
         )}
       </mesh>
-      {/* Entry chamber floor — only the front lobby strip z=+1..+2.
-          The corridor floors (Main Gallery + Gallery II) already cover z=-4..+1. */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 1.5]} receiveShadow>
-        <planeGeometry args={[6, 1]} />
-        <meshStandardMaterial map={floorTex} color="#908478" metalness={0.4} roughness={0.55} />
-      </mesh>
 
       {/* Main Gallery ceiling — scoped to corridor only, matches floor */}
       <mesh rotation={[Math.PI / 2, 0, 0]} position={[9.5, H, GZ]}>
         <planeGeometry args={[19, GW * 2]} />
         <meshStandardMaterial map={ceilingTex} color="#807468" />
       </mesh>
-      {/* Entry chamber ceiling — front lobby strip only, matches floor */}
-      <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, H, 1.5]}>
-        <planeGeometry args={[6, 1]} />
-        <meshStandardMaterial map={ceilingTex} color="#807468" />
-      </mesh>
-
-      {/* Entry chamber — front wall restored to full width */}
-      <mesh position={[0, H / 2, 2]}><planeGeometry args={[EW * 2, H]} /><meshStandardMaterial color="#4a4440" /></mesh>
-
-      {/* Entry right wall kept; left wall removed — Gallery II corridor opens west */}
-      <mesh position={[EW, H / 2, 1.2]} rotation={[0, Math.PI, 0]}><planeGeometry args={[2, H]} /><meshStandardMaterial map={wallTex} color={wc} /></mesh>
+      {/* The old entry-chamber strip behind the north wall (its floor,
+          ceiling, front wall and right accent wall) is now the mouth of
+          Gallery III — see <GalleryThree /> below. */}
       {/* Display panel — centered on artwork (x=0, width=1.7). Width=1.9m
           gives 0.1m backing on each side: reads as a focused panel not a wall. */}
       <mesh position={[0, H / 2, -1]} receiveShadow><planeGeometry args={[1.9, H]} /><meshStandardMaterial map={wallTex} color={wc} /></mesh>
       <mesh position={[0, H / 2, -1]} rotation={[0, Math.PI, 0]}><planeGeometry args={[1.9, H]} /><meshStandardMaterial map={wallTex} color={wc} /></mesh>
 
-      {/* Main gallery top wall */}
-      <mesh position={[10, H / 2, GZ + GW]} rotation={[0, Math.PI, 0]}><planeGeometry args={[20, H]} /><meshStandardMaterial map={wallTex} color={wc} /></mesh>
+      {/* Main gallery top wall — starts at Gallery III's east wall (x=G3_X_MAX) */}
+      <mesh position={[(G3_X_MAX + 20) / 2, H / 2, GZ + GW]} rotation={[0, Math.PI, 0]}><planeGeometry args={[20 - G3_X_MAX, H]} /><meshStandardMaterial map={wallTex} color={wc} /></mesh>
+
+      {/* Gallery III — open wing north off the entrance (x=G3_X_MIN..G3_X_MAX) */}
+      <GalleryThree wallTex={wallTex} floorTex={floorTex} ceilingTex={ceilingTex} />
 
       {/* ── Gallery II — west wing, x=-19..0, same corridor as Main Gallery ────────
           North wall z=+1, South wall z=-4, runs in -X direction from entry.
           Bird's eye: [Gallery II x=-19..0] [entry] [Main Gallery x=0..19]      */}
-      {/* North wall (z=+1, faces -z, same as main gallery top wall) */}
-      <mesh position={[-9.5, H / 2, GZ + GW]} rotation={[0, Math.PI, 0]}>
-        <planeGeometry args={[19, H]} /><meshStandardMaterial map={wallTex} color={wc} />
+      {/* North wall (z=+1, faces -z) — ends at Gallery III's west wall (x=G3_X_MIN) */}
+      <mesh position={[(-19 + G3_X_MIN) / 2, H / 2, GZ + GW]} rotation={[0, Math.PI, 0]}>
+        <planeGeometry args={[G3_X_MIN + 19, H]} /><meshStandardMaterial map={wallTex} color={wc} />
       </mesh>
       {/* South wall (z=-4) — split by AI Predictions Wing doorway at x=-3.5..-1.5 */}
       {/* Left of doorway: x=-19 to x=-3.5 */}

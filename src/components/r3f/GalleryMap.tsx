@@ -47,13 +47,15 @@ interface GalleryMapProps {
 export default function GalleryMap({ open, onClose, onSelectStop, onContinueTour, currentLabel, showContinueTour = true }: GalleryMapProps) {
   // "Main Gallery" and "Gallery II" are header toggle buttons — excluded from the piece list
   const pieces = STOPS.map((stop, i) => ({ ...stop, index: i })).filter(
-    (s) => s.label !== "Main Gallery" && s.label !== "Gallery II" && s.label !== "" && !s.label.startsWith("__")
+    (s) => s.label !== "Main Gallery" && s.label !== "Gallery II" && s.label !== "Gallery III" && s.label !== "" && !s.label.startsWith("__")
   );
 
   const mainGalleryIdx = STOPS.findIndex((s) => s.label === "Main Gallery");
   const galleryIIIdx   = STOPS.findIndex((s) => s.label === "Gallery II");
+  const galleryIIIIdx  = STOPS.findIndex((s) => s.label === "Gallery III");
   const isAtMainGallery = currentLabel === "Main Gallery";
   const isAtGalleryII   = currentLabel === "Gallery II";
+  const isAtGalleryIII  = currentLabel === "Gallery III";
 
   const stripRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -110,6 +112,11 @@ export default function GalleryMap({ open, onClose, onSelectStop, onContinueTour
                 {galleryIIIdx >= 0 && (
                   <button onClick={() => onSelectStop(galleryIIIdx)} className={`${toggleBtnBase} ${isAtGalleryII ? toggleActive : toggleIdle}`}>
                     Gallery II
+                  </button>
+                )}
+                {galleryIIIIdx >= 0 && (
+                  <button onClick={() => onSelectStop(galleryIIIIdx)} className={`${toggleBtnBase} ${isAtGalleryIII ? toggleActive : toggleIdle}`}>
+                    Gallery III
                   </button>
                 )}
               </div>
