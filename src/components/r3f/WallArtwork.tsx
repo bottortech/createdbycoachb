@@ -82,8 +82,6 @@ export default function WallArtwork({
   // short window. Works on both desktop and touch. Requires the camera to
   // already be within portal proximity so stray taps from across the room
   // can't trigger it.
-  const portalTapCount = useRef(0);
-  const portalTapTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const aspect = FRAME_ASPECT[frameType];
   const height = width / aspect;
@@ -151,18 +149,10 @@ export default function WallArtwork({
         onClick={(e) => {
           e.stopPropagation();
           if (isPortal) {
-            // Triple-tap within ~900ms to activate — only when close enough.
-            if (!portalReadyRef.current) return;
-            portalTapCount.current += 1;
-            if (portalTapTimer.current) clearTimeout(portalTapTimer.current);
-            if (portalTapCount.current >= 3) {
-              portalTapCount.current = 0;
-              onClick();
-              return;
-            }
-            portalTapTimer.current = setTimeout(() => {
-              portalTapCount.current = 0;
-            }, 900);
+            // One tap opens it when standing close enough (the painting now
+            // announces itself with a "press E / tap" hint, so the old hidden
+            // triple-tap just read as "nothing happens").
+            if (portalReadyRef.current) onClick();
             return;
           }
           onClick();

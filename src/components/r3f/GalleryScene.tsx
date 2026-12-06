@@ -1210,13 +1210,15 @@ export default function GalleryScene() {
         handlePortalExit();
         return;
       }
-      if (anyOverlayOpen || portalActive) return;
-      // E (or e) triggers the portal when the camera is close enough
-      if ((e.key === "e" || e.key === "E") && portalReady) {
+      // E (or e) opens the maze when standing near its painting. The gallery
+      // map is only a side panel, so it doesn't block this (it closes on the
+      // way in); detail cards and panels still do.
+      if ((e.key === "e" || e.key === "E") && portalReady && !selectedProject && !selectedPrediction && !activePanel && !portalActive) {
         e.preventDefault();
         enterMaze();
         return;
       }
+      if (anyOverlayOpen || portalActive) return;
       if (e.key === "ArrowRight" || e.key === "ArrowDown") {
         e.preventDefault(); doNext();
         clearHold();
@@ -1234,7 +1236,7 @@ export default function GalleryScene() {
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("keyup", onKeyUp);
     return () => { window.removeEventListener("keydown", onKeyDown); window.removeEventListener("keyup", onKeyUp); clearHold(); };
-  }, [anyOverlayOpen, entered, updateTarget, setAutoTour, portalActive, portalStage, portalReady, handlePortalExit, enterMaze]);
+  }, [anyOverlayOpen, entered, updateTarget, setAutoTour, portalActive, portalStage, portalReady, handlePortalExit, enterMaze, selectedProject, selectedPrediction, activePanel]);
 
   // Prev/next button handlers — snap to exact stops
   const goNext = useCallback(() => {

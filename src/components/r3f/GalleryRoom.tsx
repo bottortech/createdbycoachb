@@ -1657,7 +1657,7 @@ export default function GalleryRoom({
             <span className="rounded border border-gallery-accent/60 px-1.5 py-0.5 font-mono text-[10px] leading-none text-gallery-accent">
               E
             </span>
-            <span>Press to enter</span>
+            <span>Press or tap to enter the maze</span>
           </div>
         </Html>
       )}
