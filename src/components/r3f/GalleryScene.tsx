@@ -1159,11 +1159,17 @@ export default function GalleryScene() {
 
   const musicRoomLookAt = MUSIC_ROOM_PIECES[musicRoomPieceIdx].lookAt;
   // Generic portal target — whichever hidden-room piece is selected.
+  // Remote-driven look target for rooms that have a remote (study, music).
+  // The tribute room has none: falling through to the music room's target
+  // there turned the camera ~180° to face a music-room piece behind the
+  // gallery's east wall, so the visitor saw the gallery from outside.
   const portalTargetLookAt: [number, number, number] | null =
     portalStage === "inside"
       ? activePortal === "study"
         ? STUDY_PIECES[studyPieceIdx].lookAt
-        : musicRoomLookAt
+        : activePortal === "music"
+          ? musicRoomLookAt
+          : null
       : null;
 
   const handlePortalExit = useCallback(() => {
