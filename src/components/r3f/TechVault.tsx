@@ -3,6 +3,7 @@
 import { useTexture, Text, Html } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
+import { tile } from "./tiledTexture";
 import { PooledPointLight } from "./LightPool";
 import { textureSrc } from "./textureSrc";
 import { useMemo, useRef, useState } from "react";
@@ -374,41 +375,41 @@ export default function TechVault() {
       {/* Floor */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[ALCOVE_CX, 0.001, ALCOVE_CZ]}>
         <planeGeometry args={[ALCOVE_W, ALCOVE_D]} />
-        <meshStandardMaterial map={floorTex} color="#908478" metalness={0.4} roughness={0.55} />
+        <meshStandardMaterial map={tile(floorTex, ALCOVE_W, ALCOVE_D, "surface")} color="#908478" metalness={0.4} roughness={0.55} />
       </mesh>
 
       {/* Ceiling */}
       <mesh rotation={[Math.PI / 2, 0, 0]} position={[ALCOVE_CX, ALCOVE_HEIGHT, ALCOVE_CZ]}>
         <planeGeometry args={[ALCOVE_W, ALCOVE_D]} />
-        <meshStandardMaterial map={ceilingTex} color="#807468" />
+        <meshStandardMaterial map={tile(ceilingTex, ALCOVE_W, ALCOVE_D, "surface")} color="#807468" />
       </mesh>
 
       {/* West wall (left looking in from gallery) */}
       <mesh position={[ALCOVE_X_MIN, ALCOVE_HEIGHT / 2, ALCOVE_CZ]} rotation={[0, Math.PI / 2, 0]}>
         <planeGeometry args={[ALCOVE_D, ALCOVE_HEIGHT]} />
-        <meshStandardMaterial map={wallTex} color="#a8a4a0" />
+        <meshStandardMaterial map={tile(wallTex, ALCOVE_D, ALCOVE_HEIGHT, "wall")} color="#a8a4a0" />
       </mesh>
 
       {/* East wall (right) */}
       <mesh position={[ALCOVE_X_MAX, ALCOVE_HEIGHT / 2, ALCOVE_CZ]} rotation={[0, -Math.PI / 2, 0]}>
         <planeGeometry args={[ALCOVE_D, ALCOVE_HEIGHT]} />
-        <meshStandardMaterial map={wallTex} color="#a8a4a0" />
+        <meshStandardMaterial map={tile(wallTex, ALCOVE_D, ALCOVE_HEIGHT, "wall")} color="#a8a4a0" />
       </mesh>
 
       {/* Back wall (far side, ALCOVE_Z_MIN) — interior faces +z */}
       <mesh position={[ALCOVE_CX, ALCOVE_HEIGHT / 2, ALCOVE_Z_MIN]}>
         <planeGeometry args={[ALCOVE_W, ALCOVE_HEIGHT]} />
-        <meshStandardMaterial map={wallTex} color="#a8a4a0" />
+        <meshStandardMaterial map={tile(wallTex, ALCOVE_W, ALCOVE_HEIGHT, "wall")} color="#a8a4a0" />
       </mesh>
 
       {/* Door-side wall (shared with gallery bottom wall, ALCOVE_Z_MAX) — interior faces -z, split by doorway */}
       <mesh position={[leftSegCenterX, ALCOVE_HEIGHT / 2, ALCOVE_Z_MAX]} rotation={[0, Math.PI, 0]}>
         <planeGeometry args={[leftSegWidth, ALCOVE_HEIGHT]} />
-        <meshStandardMaterial map={wallTex} color="#a8a4a0" />
+        <meshStandardMaterial map={tile(wallTex, leftSegWidth, ALCOVE_HEIGHT, "wall")} color="#a8a4a0" />
       </mesh>
       <mesh position={[rightSegCenterX, ALCOVE_HEIGHT / 2, ALCOVE_Z_MAX]} rotation={[0, Math.PI, 0]}>
         <planeGeometry args={[rightSegWidth, ALCOVE_HEIGHT]} />
-        <meshStandardMaterial map={wallTex} color="#a8a4a0" />
+        <meshStandardMaterial map={tile(wallTex, rightSegWidth, ALCOVE_HEIGHT, "wall")} color="#a8a4a0" />
       </mesh>
 
       {/* Doorway frame — subtle gold border around the entrance (at shared wall z=ALCOVE_Z_MAX) */}

@@ -2,6 +2,7 @@
 
 import { Text } from "@react-three/drei";
 import * as THREE from "three";
+import { tile } from "./tiledTexture";
 import SpotLightWithTarget from "./SpotLightWithTarget";
 import { PooledPointLight } from "./LightPool";
 
@@ -33,25 +34,25 @@ export default function GalleryThree({ wallTex, floorTex, ceilingTex }: GalleryT
       {/* Floor + ceiling */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[CX, 0, CZ]} receiveShadow>
         <planeGeometry args={[G3_X_MAX - G3_X_MIN, LEN]} />
-        <meshStandardMaterial map={floorTex} color="#908478" metalness={0.4} roughness={0.55} />
+        <meshStandardMaterial map={tile(floorTex, G3_X_MAX - G3_X_MIN, LEN, "surface")} color="#908478" metalness={0.4} roughness={0.55} />
       </mesh>
       <mesh rotation={[Math.PI / 2, 0, 0]} position={[CX, H, CZ]}>
         <planeGeometry args={[G3_X_MAX - G3_X_MIN, LEN]} />
-        <meshStandardMaterial map={ceilingTex} color="#807468" />
+        <meshStandardMaterial map={tile(ceilingTex, G3_X_MAX - G3_X_MIN, LEN, "surface")} color="#807468" />
       </mesh>
 
       {/* Side walls (facing in) and end wall */}
       <mesh position={[G3_X_MIN, H / 2, CZ]} rotation={[0, Math.PI / 2, 0]}>
         <planeGeometry args={[LEN, H]} />
-        <meshStandardMaterial map={wallTex} color={WALL_COLOR} />
+        <meshStandardMaterial map={tile(wallTex, LEN, H, "wall")} color={WALL_COLOR} />
       </mesh>
       <mesh position={[G3_X_MAX, H / 2, CZ]} rotation={[0, -Math.PI / 2, 0]}>
         <planeGeometry args={[LEN, H]} />
-        <meshStandardMaterial map={wallTex} color={WALL_COLOR} />
+        <meshStandardMaterial map={tile(wallTex, LEN, H, "wall")} color={WALL_COLOR} />
       </mesh>
       <mesh position={[CX, H / 2, G3_Z_MAX]} rotation={[0, Math.PI, 0]}>
         <planeGeometry args={[G3_X_MAX - G3_X_MIN, H]} />
-        <meshStandardMaterial map={wallTex} color={WALL_COLOR} />
+        <meshStandardMaterial map={tile(wallTex, G3_X_MAX - G3_X_MIN, H, "wall")} color={WALL_COLOR} />
       </mesh>
 
       {/* Ceiling track rail + track lights aimed at alternating walls */}

@@ -126,9 +126,14 @@ export default function WallArtwork({
     }
   });
 
-  // Plaque dimensions
-  const plaqueW = Math.max(width * 0.55, 0.35);
-  const plaqueH = 0.08;
+  // Plaque dimensions — a two-line museum label (title, then type), sized to
+  // read from the walking camera. Was a 10cm-tall gold-on-gold strip with
+  // only the type, which read as a gold sliver from any distance.
+  // Wide enough for the title on one line (~0.026m per character at the
+  // title size) so long names like "Vision Minds Entertainment" never wrap
+  // into the type line.
+  const plaqueW = Math.min(0.85, Math.max(0.5, width * 0.6, project.title.length * 0.026));
+  const plaqueH = 0.17;
 
   // Glow dimensions match the frame shape
   const glowW = hasFrameTexture ? frameW : width;
@@ -272,28 +277,44 @@ export default function WallArtwork({
 
       {/* Plaque — positioned below the frame's visual bottom (hidden for portal + decoys) */}
       {!isPortal && !noPlaque && (
-      <group position={[0, -(hasFrameTexture ? (frameType === "square" ? frameH / 2 - 0.12 : frameH / 2) : height / 2) - 0.08, 0.005]}>
-        {/* Brass plaque — 3D geometry with metallic gold finish */}
+      <group position={[0, -(hasFrameTexture ? (frameType === "square" ? frameH / 2 - 0.12 : frameH / 2) : height / 2) - 0.12 - plaqueH / 2, 0.005]}>
+        {/* Walnut backing with a thin gold edge */}
         <mesh>
-          <boxGeometry args={[plaqueW * 1.4, plaqueH * 1.3, 0.01]} />
-          <meshStandardMaterial color="#c9a84c" metalness={0.65} roughness={0.3} />
+          <boxGeometry args={[plaqueW + 0.03, plaqueH + 0.03, 0.012]} />
+          <meshStandardMaterial color="#2a1d12" roughness={0.55} />
         </mesh>
-        {/* Thin dark border inset */}
-        <mesh position={[0, 0, 0.006]}>
-          <boxGeometry args={[plaqueW * 1.4 - 0.01, plaqueH * 1.3 - 0.008, 0.002]} />
-          <meshStandardMaterial color="#b8922e" metalness={0.7} roughness={0.25} />
+        <mesh position={[0, 0, 0.0065]}>
+          <boxGeometry args={[plaqueW + 0.012, plaqueH + 0.012, 0.002]} />
+          <meshStandardMaterial color="#b89248" metalness={0.8} roughness={0.3} />
         </mesh>
-        {/* Type label only */}
+        {/* Cream label face */}
+        <mesh position={[0, 0, 0.0082]}>
+          <planeGeometry args={[plaqueW, plaqueH]} />
+          <meshStandardMaterial color="#efe4cc" roughness={0.9} />
+        </mesh>
+        {/* Title */}
         <Text
-          position={[0, 0.002, 0.008]}
-          fontSize={0.028}
+          position={[0, 0.032, 0.009]}
+          fontSize={0.042}
           color="#1a1108"
           anchorX="center"
           anchorY="middle"
-          maxWidth={plaqueW * 1.3}
+          maxWidth={plaqueW - 0.05}
           textAlign="center"
-          fontWeight="bold"
-          letterSpacing={0.06}
+          letterSpacing={0.01}
+        >
+          {project.title}
+        </Text>
+        {/* Work type */}
+        <Text
+          position={[0, -0.038, 0.009]}
+          fontSize={0.026}
+          color="#6b5530"
+          anchorX="center"
+          anchorY="middle"
+          maxWidth={plaqueW - 0.05}
+          textAlign="center"
+          letterSpacing={0.1}
         >
           {(WORK_TYPE[project.title] || project.category).toUpperCase()}
         </Text>

@@ -4,6 +4,7 @@ import { useRef, useState, useLayoutEffect } from "react";
 import { useFrame } from "@react-three/fiber";
 import { useTexture, Text, Html } from "@react-three/drei";
 import * as THREE from "three";
+import { tile } from "./tiledTexture";
 import { PooledPointLight } from "./LightPool";
 import { getPublishedPredictions } from "@/data/predictions";
 import { PREDICTION_STATUS_META, type PredictionMeta } from "@/types/prediction";
@@ -317,19 +318,19 @@ export default function PredictionsWing({ onSelectPrediction }: PredictionsWingP
       {/* ── Floor ── */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[ALCOVE_CX, 0.001, ALCOVE_CZ]}>
         <planeGeometry args={[ALCOVE_W, ALCOVE_D]} />
-        <meshStandardMaterial map={floorTex} color="#807060" metalness={0.4} roughness={0.55} />
+        <meshStandardMaterial map={tile(floorTex, ALCOVE_W, ALCOVE_D, "surface")} color="#807060" metalness={0.4} roughness={0.55} />
       </mesh>
 
       {/* ── Ceiling ── */}
       <mesh rotation={[Math.PI / 2, 0, 0]} position={[ALCOVE_CX, ALCOVE_HEIGHT, ALCOVE_CZ]}>
         <planeGeometry args={[ALCOVE_W, ALCOVE_D]} />
-        <meshStandardMaterial map={ceilingTex} color="#706860" />
+        <meshStandardMaterial map={tile(ceilingTex, ALCOVE_W, ALCOVE_D, "surface")} color="#706860" />
       </mesh>
 
       {/* ── Back wall (z = ALCOVE_Z_MIN = -9), faces +z into room ── */}
       <mesh position={[ALCOVE_CX, ALCOVE_HEIGHT / 2, ALCOVE_Z_MIN]}>
         <planeGeometry args={[ALCOVE_W, ALCOVE_HEIGHT]} />
-        <meshStandardMaterial map={wallTex} color={wc} />
+        <meshStandardMaterial map={tile(wallTex, ALCOVE_W, ALCOVE_HEIGHT, "wall")} color={wc} />
       </mesh>
 
       {/* ── West wall (x = ALCOVE_X_MIN = -5), faces +x into room ── */}
@@ -338,7 +339,7 @@ export default function PredictionsWing({ onSelectPrediction }: PredictionsWingP
         rotation={[0, Math.PI / 2, 0]}
       >
         <planeGeometry args={[ALCOVE_D, ALCOVE_HEIGHT]} />
-        <meshStandardMaterial map={wallTex} color={wc} />
+        <meshStandardMaterial map={tile(wallTex, ALCOVE_D, ALCOVE_HEIGHT, "wall")} color={wc} />
       </mesh>
 
       {/* ── East wall (x = ALCOVE_X_MAX = 0), faces -x into room ── */}
@@ -347,7 +348,7 @@ export default function PredictionsWing({ onSelectPrediction }: PredictionsWingP
         rotation={[0, -Math.PI / 2, 0]}
       >
         <planeGeometry args={[ALCOVE_D, ALCOVE_HEIGHT]} />
-        <meshStandardMaterial map={wallTex} color={wc} />
+        <meshStandardMaterial map={tile(wallTex, ALCOVE_D, ALCOVE_HEIGHT, "wall")} color={wc} />
       </mesh>
 
       {/* ── Door-side wall interior (z = -4), split by doorway, faces -z into room ── */}
@@ -356,14 +357,14 @@ export default function PredictionsWing({ onSelectPrediction }: PredictionsWingP
         rotation={[0, Math.PI, 0]}
       >
         <planeGeometry args={[LEFT_SEG_W, ALCOVE_HEIGHT]} />
-        <meshStandardMaterial map={wallTex} color={wc} />
+        <meshStandardMaterial map={tile(wallTex, LEFT_SEG_W, ALCOVE_HEIGHT, "wall")} color={wc} />
       </mesh>
       <mesh
         position={[RIGHT_SEG_CX, ALCOVE_HEIGHT / 2, ALCOVE_Z_MAX]}
         rotation={[0, Math.PI, 0]}
       >
         <planeGeometry args={[RIGHT_SEG_W, ALCOVE_HEIGHT]} />
-        <meshStandardMaterial map={wallTex} color={wc} />
+        <meshStandardMaterial map={tile(wallTex, RIGHT_SEG_W, ALCOVE_HEIGHT, "wall")} color={wc} />
       </mesh>
 
       {/* ── Ceiling track rail ── */}

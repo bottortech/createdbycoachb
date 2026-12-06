@@ -4,6 +4,7 @@ import { useRef, useMemo, useState, useEffect, type RefObject } from "react";
 import { useFrame, useThree, useLoader } from "@react-three/fiber";
 import { useTexture, Html, Text, MeshReflectorMaterial } from "@react-three/drei";
 import * as THREE from "three";
+import { tile } from "./tiledTexture";
 import { PooledPointLight } from "./LightPool";
 import dynamic from "next/dynamic";
 import { TDSLoader } from "three/examples/jsm/loaders/TDSLoader.js";
@@ -25,6 +26,7 @@ import WallArtwork from "./WallArtwork";
 import SpotLightWithTarget from "./SpotLightWithTarget";
 import DoorwayCulled from "./DoorwayCulled";
 import GalleryThree, { G3_X_MIN, G3_X_MAX } from "./GalleryThree";
+import WallTrim from "./WallTrim";
 import HiddenLetter from "./HiddenLetter";
 import { DiamondPedestal, EnvelopePedestal, PhonePedestal, ConnectPedestal } from  "./ServicePedestal";
 import type { CharacterOutState } from "./CharacterController";
@@ -1357,7 +1359,7 @@ export default function GalleryRoom({
         <planeGeometry args={[19, GW * 2]} />
         {quality === "high" ? (
           <MeshReflectorMaterial
-            map={floorTex}
+            map={tile(floorTex, 19, GW * 2, "surface")}
             color="#908478"
             roughness={0.65}
             metalness={0.3}
@@ -1375,59 +1377,62 @@ export default function GalleryRoom({
             maxDepthThreshold={1.4}
           />
         ) : (
-          <meshStandardMaterial map={floorTex} color="#908478" roughness={0.65} metalness={0.3} />
+          <meshStandardMaterial map={tile(floorTex, 19, GW * 2, "surface")} color="#908478" roughness={0.65} metalness={0.3} />
         )}
       </mesh>
 
       {/* Main Gallery ceiling — scoped to corridor only, matches floor */}
       <mesh rotation={[Math.PI / 2, 0, 0]} position={[9.5, H, GZ]}>
         <planeGeometry args={[19, GW * 2]} />
-        <meshStandardMaterial map={ceilingTex} color="#807468" />
+        <meshStandardMaterial map={tile(ceilingTex, 19, GW * 2, "surface")} color="#807468" />
       </mesh>
       {/* The old entry-chamber strip behind the north wall (its floor,
           ceiling, front wall and right accent wall) is now the mouth of
           Gallery III — see <GalleryThree /> below. */}
       {/* Display panel — centered on artwork (x=0, width=1.7). Width=1.9m
           gives 0.1m backing on each side: reads as a focused panel not a wall. */}
-      <mesh position={[0, H / 2, -1]} receiveShadow><planeGeometry args={[1.9, H]} /><meshStandardMaterial map={wallTex} color={wc} /></mesh>
-      <mesh position={[0, H / 2, -1]} rotation={[0, Math.PI, 0]}><planeGeometry args={[1.9, H]} /><meshStandardMaterial map={wallTex} color={wc} /></mesh>
+      <mesh position={[0, H / 2, -1]} receiveShadow><planeGeometry args={[1.9, H]} /><meshStandardMaterial map={tile(wallTex, 1.9, H, "wall")} color={wc} /></mesh>
+      <mesh position={[0, H / 2, -1]} rotation={[0, Math.PI, 0]}><planeGeometry args={[1.9, H]} /><meshStandardMaterial map={tile(wallTex, 1.9, H, "wall")} color={wc} /></mesh>
 
       {/* Main gallery top wall — starts at Gallery III's east wall (x=G3_X_MAX) */}
-      <mesh position={[(G3_X_MAX + 20) / 2, H / 2, GZ + GW]} rotation={[0, Math.PI, 0]}><planeGeometry args={[20 - G3_X_MAX, H]} /><meshStandardMaterial map={wallTex} color={wc} /></mesh>
+      <mesh position={[(G3_X_MAX + 20) / 2, H / 2, GZ + GW]} rotation={[0, Math.PI, 0]}><planeGeometry args={[20 - G3_X_MAX, H]} /><meshStandardMaterial map={tile(wallTex, 20 - G3_X_MAX, H, "wall")} color={wc} /></mesh>
 
       {/* Gallery III — open wing north off the entrance (x=G3_X_MIN..G3_X_MAX) */}
       <GalleryThree wallTex={wallTex} floorTex={floorTex} ceilingTex={ceilingTex} />
+
+      {/* Baseboards + ceiling shadow line along every wall (3 draw calls) */}
+      <WallTrim />
 
       {/* ── Gallery II — west wing, x=-19..0, same corridor as Main Gallery ────────
           North wall z=+1, South wall z=-4, runs in -X direction from entry.
           Bird's eye: [Gallery II x=-19..0] [entry] [Main Gallery x=0..19]      */}
       {/* North wall (z=+1, faces -z) — ends at Gallery III's west wall (x=G3_X_MIN) */}
       <mesh position={[(-19 + G3_X_MIN) / 2, H / 2, GZ + GW]} rotation={[0, Math.PI, 0]}>
-        <planeGeometry args={[G3_X_MIN + 19, H]} /><meshStandardMaterial map={wallTex} color={wc} />
+        <planeGeometry args={[G3_X_MIN + 19, H]} /><meshStandardMaterial map={tile(wallTex, G3_X_MIN + 19, H, "wall")} color={wc} />
       </mesh>
       {/* South wall (z=-4) — split by AI Predictions Wing doorway at x=-3.5..-1.5 */}
       {/* Left of doorway: x=-19 to x=-3.5 */}
       <mesh position={[-11.25, H / 2, GZ - GW]}>
-        <planeGeometry args={[15.5, H]} /><meshStandardMaterial map={wallTex} color={wc} />
+        <planeGeometry args={[15.5, H]} /><meshStandardMaterial map={tile(wallTex, 15.5, H, "wall")} color={wc} />
       </mesh>
       {/* Right of doorway: x=-1.5 to x=0 */}
       <mesh position={[-0.75, H / 2, GZ - GW]} receiveShadow>
-        <planeGeometry args={[1.5, H]} /><meshStandardMaterial map={wallTex} color={wc} />
+        <planeGeometry args={[1.5, H]} /><meshStandardMaterial map={tile(wallTex, 1.5, H, "wall")} color={wc} />
       </mesh>
       {/* West end wall of Gallery II — restored now that PredictionsWing is a separate south alcove */}
       <mesh position={[-19, H / 2, GZ]} rotation={[0, -Math.PI / 2, 0]}>
-        <planeGeometry args={[GW * 2, H]} /><meshStandardMaterial map={wallTex} color={wc} />
+        <planeGeometry args={[GW * 2, H]} /><meshStandardMaterial map={tile(wallTex, GW * 2, H, "wall")} color={wc} />
       </mesh>
       <mesh position={[-19, H / 2, GZ]} rotation={[0, Math.PI / 2, 0]}>
-        <planeGeometry args={[GW * 2, H]} /><meshStandardMaterial map={wallTex} color={wc} />
+        <planeGeometry args={[GW * 2, H]} /><meshStandardMaterial map={tile(wallTex, GW * 2, H, "wall")} color={wc} />
       </mesh>
       {/* Floor extension */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-9.5, 0, GZ]} receiveShadow>
-        <planeGeometry args={[19, GW * 2]} /><meshStandardMaterial map={floorTex} color="#908478" metalness={0.4} roughness={0.55} />
+        <planeGeometry args={[19, GW * 2]} /><meshStandardMaterial map={tile(floorTex, 19, GW * 2, "surface")} color="#908478" metalness={0.4} roughness={0.55} />
       </mesh>
       {/* Ceiling extension */}
       <mesh position={[-9.5, H, GZ]} rotation={[Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[19, GW * 2]} /><meshStandardMaterial map={ceilingTex} color="#807468" />
+        <planeGeometry args={[19, GW * 2]} /><meshStandardMaterial map={tile(ceilingTex, 19, GW * 2, "surface")} color="#807468" />
       </mesh>
       {/* Ceiling track rail */}
       <mesh position={[-9.5, H - 0.08, GZ]}>
@@ -1454,9 +1459,9 @@ export default function GalleryRoom({
       <PooledPointLight position={[-9.5, 2.2, GZ]} intensity={0.6} distance={20} color="#ffe8cc" />
 
       {/* Bottom gallery wall — split around the Tech Vault doorway (x=3..5, 2m wide) */}
-      <mesh position={[1.5, H / 2, GZ - GW]} receiveShadow><planeGeometry args={[3, H]} /><meshStandardMaterial map={wallTex} color={wc} /></mesh>
-      <mesh position={[12.5, H / 2, GZ - GW]}><planeGeometry args={[15, H]} /><meshStandardMaterial map={wallTex} color={wc} /></mesh>
-      <mesh position={[19, H / 2, GZ]} rotation={[0, -Math.PI / 2, 0]}><planeGeometry args={[GW * 2, H]} /><meshStandardMaterial map={wallTex} color={wc} /></mesh>
+      <mesh position={[1.5, H / 2, GZ - GW]} receiveShadow><planeGeometry args={[3, H]} /><meshStandardMaterial map={tile(wallTex, 3, H, "wall")} color={wc} /></mesh>
+      <mesh position={[12.5, H / 2, GZ - GW]}><planeGeometry args={[15, H]} /><meshStandardMaterial map={tile(wallTex, 15, H, "wall")} color={wc} /></mesh>
+      <mesh position={[19, H / 2, GZ]} rotation={[0, -Math.PI / 2, 0]}><planeGeometry args={[GW * 2, H]} /><meshStandardMaterial map={tile(wallTex, GW * 2, H, "wall")} color={wc} /></mesh>
 
       {/* Track rails */}
       <mesh position={[0, H - 0.08, 0.5]}><boxGeometry args={[0.025, 0.025, 3.5]} /><meshStandardMaterial color="#222" metalness={0.7} roughness={0.4} /></mesh>
