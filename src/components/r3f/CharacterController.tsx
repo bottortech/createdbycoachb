@@ -4,7 +4,7 @@ import { useEffect, useRef, type RefObject } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import AnimationController, { AnimationControllerHandle, MovementState } from "./AnimationController";
-import { resolveMove, GALLERY_COLLIDERS } from "@/lib/collision";
+import { resolveMove, getWalkColliders } from "@/lib/collision";
 
 // Character size is set per avatar (meters) in characters.ts — CharacterModel
 // scales each model to its configured height (~1.7-1.8 to match the
@@ -194,7 +194,7 @@ export default function CharacterController({
         const forwardZ = -Math.cos(yaw.current);
         const dx = forwardX * velocity.current * dt;
         const dz = forwardZ * velocity.current * dt;
-        const resolved = resolveMove(position.current.x, position.current.z, dx, dz, GALLERY_COLLIDERS, CHARACTER_RADIUS);
+        const resolved = resolveMove(position.current.x, position.current.z, dx, dz, getWalkColliders(), CHARACTER_RADIUS);
         position.current.x = resolved.x;
         position.current.z = resolved.z;
       }

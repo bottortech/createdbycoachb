@@ -337,12 +337,13 @@ const ARTWORKS: ArtworkDef[] = [
   { position: [19, 2.0, GZ], rotation: [0, -Math.PI / 2, 0], width: 1.2, frame: "portrait",
     project: getProject("professor-wigglewoo") },
 
-  // Portal — chess king, right of book. Triggers the music room.
+  // Portal — the maze painting, right of book. Press E / click to enter the
+  // hedge maze room (was the chess king → music room).
   { position: PORTAL_PAINTING_POS, rotation: [0, -Math.PI / 2, 0], width: 0.8, frame: "portrait",
     isPortal: true,
     noPlaque: true,
     noLight: true,
-    project: { title: "__portal", category: "", image: "/images/right-side.png", description: "", tags: [] }},
+    project: { title: "__portal", category: "", image: "/images/maze-portal.jpg", description: "", tags: [] }},
 ];
 
 /* ------------------------------------------------------------------ */
@@ -743,6 +744,13 @@ function GoatStatue({ position, onClick }: { position: [number, number, number];
 const _v3a = new THREE.Vector3();
 const _v3b = new THREE.Vector3();
 const _v3c = new THREE.Vector3();
+
+/** Puts the scripted-move proxy on the character's floor position
+ *  (outside the component: it mutates the proxy every frame). */
+function syncProxyToCharacter(proxy: THREE.Object3D, character: { position: THREE.Vector3 }) {
+  proxy.position.x = character.position.x;
+  proxy.position.z = character.position.z;
+}
 // Temp scratch for look-at → yaw/pitch math used by the music-room remote.
 const _lookMat = new THREE.Matrix4();
 const _lookQuat = new THREE.Quaternion();
@@ -1079,7 +1087,14 @@ export default function GalleryRoom({
       }
     }
 
-    if (cameraDisabled) return;
+    if (cameraDisabled) {
+      // Free walking: keep the scripted-move proxy on the character, so the
+      // next tour step / map jump plans its walkable route from where the
+      // character actually is — not from the last stop it visited (which
+      // made the character cut a straight line back to it first).
+      if (navTarget && characterStateRef?.current) syncProxyToCharacter(navTarget, characterStateRef.current);
+      return;
+    }
 
     const dt = Math.min(delta, 0.1); // clamp for tab-refocus safety
 

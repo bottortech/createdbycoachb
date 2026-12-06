@@ -95,6 +95,17 @@ export const GALLERY_COLLIDERS: BoxCollider[] = [...WALLS, ...VITRINES, ...LOW_O
 /** Colliders tall enough to matter for the 3rd-person boom camera — walls and vitrines only. */
 export const CAMERA_COLLIDERS: BoxCollider[] = [...WALLS, ...VITRINES];
 
+// Colliders currently in effect for free walking and the follow camera. The
+// gallery's by default; the maze room swaps in its hedges while it's open
+// (setActiveColliders) and restores these when it closes.
+let activeWalk: BoxCollider[] = GALLERY_COLLIDERS;
+let activeCamera: BoxCollider[] = CAMERA_COLLIDERS;
+export function setActiveColliders(walk: BoxCollider[] | null, camera?: BoxCollider[]) {
+  activeWalk = walk ?? GALLERY_COLLIDERS;
+  activeCamera = walk ? camera ?? walk : CAMERA_COLLIDERS;
+}
+export const getWalkColliders = () => activeWalk;
+
 export const CHARACTER_RADIUS_DEFAULT = 0.3;
 
 function circleHitsBox(cx: number, cz: number, r: number, b: BoxCollider): boolean {
@@ -157,7 +168,7 @@ const CAMERA_SAFETY_FACTOR = 0.85;
  * everywhere else) without hand-tuning each one.
  */
 export function findSafeCameraDistance(charX: number, charZ: number, dirX: number, dirZ: number, maxDist: number): number {
-  const trueLimit = findSafeDistance(charX, charZ, dirX, dirZ, maxDist, CAMERA_COLLIDERS, 0.02);
+  const trueLimit = findSafeDistance(charX, charZ, dirX, dirZ, maxDist, activeCamera, 0.02);
   return Math.min(maxDist, trueLimit * CAMERA_SAFETY_FACTOR);
 }
 

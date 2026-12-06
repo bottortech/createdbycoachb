@@ -34,6 +34,42 @@ import { getBoardSlots, getBoardView } from "./predictionsLayout";
 import MobileControls from "./MobileControls";
 import FPSMeter from "./FPSMeter";
 import { LightPool, lightPoolStats } from "./LightPool";
+import MazeRoom from "./MazeRoom";
+import { generateMaze, solveMaze, cellAt, type Maze } from "@/lib/maze";
+
+// Shown to visitors who reach the center of the maze room.
+// TODO(Coach B): confirm the real code before going live — it must be a code
+// set up to actually apply 10% off.
+const MAZE_DISCOUNT_CODE = "MAZE10";
+// Where "Leave Maze" puts you: in front of the maze painting on the east end
+// wall, facing back into the gallery (clear of the service pedestals).
+const MAZE_EXIT_POS: [number, number, number] = [16.6, 0, 0.3];
+const MAZE_EXIT_FACING: [number, number, number] = [10, 0, 0.3];
+const MAZE_PEEKS = 3;
+const MAZE_HINT_MS = 6000;
+const MAZE_HINT_COOLDOWN_MS = 9000;
+
+/** Moves an object on the floor plane (kept outside components: it mutates). */
+function placeOnFloor(obj: THREE.Object3D, x: number, z: number) {
+  obj.position.x = x;
+  obj.position.z = z;
+}
+
+const fmtTime = (ms: number) => {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+};
+
+/** Ticking maze timer — its own component so only it re-renders each second. */
+function MazeTimer({ startedAt, stoppedMs }: { startedAt: number; stoppedMs: number | null }) {
+  const [now, setNow] = useState(() => performance.now());
+  useEffect(() => {
+    if (stoppedMs !== null) return;
+    const id = setInterval(() => setNow(performance.now()), 500);
+    return () => clearInterval(id);
+  }, [stoppedMs]);
+  return <>{fmtTime(stoppedMs ?? now - startedAt)}</>;
+}
 
 // Real lights shared by all the gallery's spot / decorative point lights (see
 // LightPool.tsx). High also keeps the goat + entry spotlights as real
@@ -150,6 +186,18 @@ export default function GalleryScene() {
   // Active direct A→B camera override — used for vault-to-vault jumps so the
   // camera flies straight between two vault stops instead of sweeping through
   // every gallery stop between them on the STOPS index axis.
+  // Maze room (behind the east-wall painting): the current layout (new every
+  // visit), when the run started, and the finish time once the center is reached.
+  const [maze, setMaze] = useState<Maze | null>(null);
+  const [mazeStartedAt, setMazeStartedAt] = useState(0);
+  const [mazeWonMs, setMazeWonMs] = useState<number | null>(null);
+  const [mazeHint, setMazeHint] = useState<[number, number][] | null>(null);
+  const [mazeHintReadyAt, setMazeHintReadyAt] = useState(0);
+  const [mazePeeksLeft, setMazePeeksLeft] = useState(MAZE_PEEKS);
+  const [mazeFade, setMazeFade] = useState(false);
+  const [mazeCodeCopied, setMazeCodeCopied] = useState(false);
+  const mazeHintTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const mazePeeking = useRef(false);
   const [directSnap, setDirectSnap] = useState<{
     pos: [number, number, number];
     lookAt: [number, number, number];
@@ -809,24 +857,87 @@ export default function GalleryScene() {
     requestAnimationFrame(step);
   }, []);
 
-  const handlePortalEnter = useCallback(() => {
-    if (portalStage !== "none") return;
-    // Return to wherever the user was (portal stop by default, but Book works too if proximity allows)
-    portalReturnStop.current = Math.max(0, Math.min(LAST, Math.round(targetRef.current)));
-    setMode("manual"); // auto-tour paused during portal
-    setActivePortal("music");
-    setPortalStage("entering");
-    // Reset remote state — power off, start centered on the Media Board.
-    setMusicRoomPower(false);
-    setMusicRoomPieceIdx(3);
-    // Fade gallery music down so the music room starts silent (the user
-    // drives audio from the in-room remote).
-    if (audioRef.current && musicPlaying) fadeAudio(audioRef.current, 0, 900);
-    // After animation, we're "inside" the room
+  // ── Maze room ─────────────────────────────────────────────────────────
+  const startMaze = useCallback(() => {
+    const m = generateMaze(Math.floor(Math.random() * 2 ** 31));
+    setMaze(m);
+    setMazeStartedAt(performance.now());
+    setMazeWonMs(null);
+    setMazeHint(null);
+    setMazeHintReadyAt(0);
+    setMazePeeksLeft(MAZE_PEEKS);
+    setMazeCodeCopied(false);
+    cameraFramingRef.current = null;
+    placeAvatar(m.start.pos, m.start.facing);
+  }, [placeAvatar]);
+
+  // The east-wall painting (press E / click) opens the maze. A short fade
+  // covers the teleport.
+  const enterMaze = useCallback(() => {
+    if (maze || portalStage !== "none") return;
+    setMode("manual");
+    setMapOpen(false);
+    setDirectSnap(null);
+    setMazeFade(true);
     setTimeout(() => {
-      setPortalStage((s) => (s === "entering" ? "inside" : s));
-    }, PORTAL_ANIM_MS);
-  }, [portalStage, fadeAudio, musicPlaying]);
+      startMaze();
+      setTimeout(() => setMazeFade(false), 120);
+    }, 380);
+  }, [maze, portalStage, startMaze]);
+
+  const leaveMaze = useCallback(() => {
+    if (mazeHintTimer.current) clearTimeout(mazeHintTimer.current);
+    mazePeeking.current = false;
+    cameraFramingRef.current = null;
+    // Move the scripted-move proxy too, so a tour step / map jump that caused
+    // this exit plans its route from the gallery, not from the maze.
+    placeOnFloor(navProxy, MAZE_EXIT_POS[0], MAZE_EXIT_POS[2]);
+    placeAvatar(MAZE_EXIT_POS, MAZE_EXIT_FACING);
+    setMaze(null);
+    setMazeHint(null);
+    setMazeWonMs(null);
+  }, [placeAvatar, navProxy]);
+
+  // Starting the tour or jumping from the map while in the maze leaves it first.
+  useEffect(() => {
+    if (maze && (autoTour || directSnap)) leaveMaze();
+  }, [maze, autoTour, directSnap, leaveMaze]);
+
+  const showMazeHint = useCallback(() => {
+    if (!maze || performance.now() < mazeHintReadyAt) return;
+    const p = characterStateRef.current.position;
+    const from = cellAt(p.x, p.z) ?? maze.start.cell;
+    setMazeHint(solveMaze(maze, from, maze.goal.cell));
+    setMazeHintReadyAt(performance.now() + MAZE_HINT_COOLDOWN_MS);
+    if (mazeHintTimer.current) clearTimeout(mazeHintTimer.current);
+    mazeHintTimer.current = setTimeout(() => setMazeHint(null), MAZE_HINT_MS);
+  }, [maze, mazeHintReadyAt]);
+
+  // Overhead peek: hold to lift the camera straight above the maze; release
+  // (or walk) to drop back to the follow camera. Limited uses per maze.
+  const startMazePeek = useCallback(() => {
+    if (!maze || mazePeeking.current || mazePeeksLeft <= 0) return;
+    mazePeeking.current = true;
+    setMazePeeksLeft((n) => n - 1);
+    const c = characterStateRef.current;
+    const [gx, , gz] = maze.goal.pos;
+    cameraFramingRef.current = {
+      anchor: { x: c.position.x, z: c.position.z, yaw: c.yaw },
+      pos: [gx, 30, gz + 4],
+      look: [gx, 0, gz],
+    };
+  }, [maze, mazePeeksLeft]);
+  const endMazePeek = useCallback(() => {
+    if (!mazePeeking.current) return;
+    mazePeeking.current = false;
+    cameraFramingRef.current = null;
+  }, []);
+
+  const handleMazeGoal = useCallback(() => {
+    setMazeWonMs(performance.now() - mazeStartedAt);
+    setMazeHint(null);
+  }, [mazeStartedAt]);
+
 
   // Symmetric handler for the Founder's Study portal. Uses the same camera
   // override machinery as the music portal but flies toward STUDY_ROOM_CAMERA.
@@ -1104,7 +1215,7 @@ export default function GalleryScene() {
       // E (or e) triggers the portal when the camera is close enough
       if ((e.key === "e" || e.key === "E") && portalReady) {
         e.preventDefault();
-        handlePortalEnter();
+        enterMaze();
         return;
       }
       if (e.key === "ArrowRight" || e.key === "ArrowDown") {
@@ -1124,7 +1235,7 @@ export default function GalleryScene() {
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("keyup", onKeyUp);
     return () => { window.removeEventListener("keydown", onKeyDown); window.removeEventListener("keyup", onKeyUp); clearHold(); };
-  }, [anyOverlayOpen, entered, updateTarget, setAutoTour, portalActive, portalStage, portalReady, handlePortalExit, handlePortalEnter]);
+  }, [anyOverlayOpen, entered, updateTarget, setAutoTour, portalActive, portalStage, portalReady, handlePortalExit, enterMaze]);
 
   // Prev/next button handlers — snap to exact stops
   const goNext = useCallback(() => {
@@ -1193,7 +1304,7 @@ export default function GalleryScene() {
             onProgressChange={setProgress}
             onLabelChange={setCurrentLabel}
             onOpenPanel={(panel) => setActivePanel(panel as PanelType)}
-            onPortalEnter={handlePortalEnter}
+            onPortalEnter={enterMaze}
             portalActive={portalActive}
             portalOverride={portalOverride}
             directSnap={directSnap}
@@ -1217,6 +1328,9 @@ export default function GalleryScene() {
             characterStateRef={characterStateRef}
           />
         </Suspense>
+        {maze && (
+          <MazeRoom maze={maze} hintPath={mazeHint} characterStateRef={characterStateRef} onReachGoal={handleMazeGoal} />
+        )}
         </LightPool>
 
         <Suspense fallback={null}>
@@ -1251,6 +1365,72 @@ export default function GalleryScene() {
       {isMobile && entered && showCharacter && !anyOverlayOpen && (
         <MobileControls inputRef={joystickInputRef} />
       )}
+
+      {/* ── Maze room HUD: timer, hint, overhead peek, leave ── */}
+      {maze && (
+        <>
+          <div className="pointer-events-none fixed left-1/2 top-20 z-[150] -translate-x-1/2 rounded-full border border-gallery-accent/40 bg-black/70 px-4 py-1.5 font-mono text-sm tracking-widest text-gallery-accent">
+            <MazeTimer startedAt={mazeStartedAt} stoppedMs={mazeWonMs} />
+          </div>
+          {mazeWonMs === null && (
+            <div className={`fixed z-[150] flex gap-2 ${isMobile ? "bottom-28 right-3 flex-col" : "bottom-6 left-1/2 -translate-x-1/2"}`}>
+              <button
+                onClick={showMazeHint}
+                disabled={!!mazeHint}
+                className="rounded-full border border-sky-300/50 bg-black/75 px-5 py-3 text-xs font-medium uppercase tracking-wider text-sky-200 disabled:opacity-40"
+              >
+                Hint
+              </button>
+              <button
+                onPointerDown={startMazePeek}
+                onPointerUp={endMazePeek}
+                onPointerLeave={endMazePeek}
+                onPointerCancel={endMazePeek}
+                disabled={mazePeeksLeft <= 0 && !mazePeeking.current}
+                className="select-none rounded-full border border-gallery-accent/50 bg-black/75 px-5 py-3 text-xs font-medium uppercase tracking-wider text-gallery-accent disabled:opacity-40"
+              >
+                Hold to Peek ({mazePeeksLeft})
+              </button>
+              <button
+                onClick={leaveMaze}
+                className="rounded-full border border-white/30 bg-black/75 px-5 py-3 text-xs font-medium uppercase tracking-wider text-white/80"
+              >
+                Leave Maze
+              </button>
+            </div>
+          )}
+          {mazeWonMs !== null && (
+            <div className="fixed inset-0 z-[160] flex items-center justify-center bg-black/55 p-4">
+              <div className="w-full max-w-sm rounded-2xl border border-gallery-accent/50 bg-[#0f0d0a]/95 p-6 text-center shadow-2xl">
+                <p className="text-[10px] uppercase tracking-[0.3em] text-gallery-muted">You found the center</p>
+                <p className="mt-2 font-mono text-3xl text-gallery-accent">{fmtTime(mazeWonMs)}</p>
+                <p className="mt-4 text-sm text-white/85">Here&apos;s 10% off your project with Coach B:</p>
+                <button
+                  onClick={() => {
+                    navigator.clipboard?.writeText(MAZE_DISCOUNT_CODE).then(() => setMazeCodeCopied(true)).catch(() => {});
+                  }}
+                  className="mx-auto mt-3 block rounded-lg border border-dashed border-gallery-accent/70 px-6 py-2 font-mono text-xl tracking-[0.25em] text-gallery-accent"
+                >
+                  {MAZE_DISCOUNT_CODE}
+                </button>
+                <p className="mt-1 text-[10px] text-gallery-muted">{mazeCodeCopied ? "Copied!" : "Tap to copy"}</p>
+                <div className="mt-5 flex flex-col gap-2">
+                  <button onClick={() => { leaveMaze(); setActivePanel("appointments"); }} className="rounded-full bg-gallery-accent px-5 py-2.5 text-xs font-semibold uppercase tracking-wider text-gallery-black">
+                    Book a Call
+                  </button>
+                  <button onClick={startMaze} className="rounded-full border border-gallery-accent/50 px-5 py-2.5 text-xs uppercase tracking-wider text-gallery-accent">
+                    Try a New Maze
+                  </button>
+                  <button onClick={leaveMaze} className="rounded-full border border-white/25 px-5 py-2.5 text-xs uppercase tracking-wider text-white/75">
+                    Back to the Gallery
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+        </>
+      )}
+      <div className={`pointer-events-none fixed inset-0 z-[170] bg-black transition-opacity duration-300 ${mazeFade ? "opacity-100" : "opacity-0"}`} />
 
       {/* Dev-only diagnostics — gated on NODE_ENV so it's never in the production
           build real visitors get, but stays available locally via `npm run dev`.
