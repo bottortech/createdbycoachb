@@ -8,6 +8,7 @@ const WEBP_TWINS = new Set([
   "/images/tech-vault.png", // 2.0 MB → 144 KB
   "/images/left-side.png", // 1.7 MB → 141 KB
   "/images/right-side.png", // 1.4 MB → 50 KB
+  "/images/anime-brother.png", // 2.5 MB → 191 KB (Jamal's portrait, memorial pedestal)
 ]);
 
 /** Path to load as a 3D texture: the WebP twin when there is one. */

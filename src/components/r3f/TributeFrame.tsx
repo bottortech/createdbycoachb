@@ -2,12 +2,13 @@
 
 import { Text } from "@react-three/drei";
 import * as THREE from "three";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef } from "react";
 
 /**
  * Wall-mounted ornate memorial frame in the main gallery — replaces the
- * old floating-lantern portal trigger. Displays the brother's photo
- * inside a brass/walnut frame. A small engraved placard hangs below.
+ * old floating-lantern portal trigger. A brass/walnut frame around a deep
+ * plum velvet "doorway" (Jamal's portrait now lives on the memorial pendant's
+ * pedestal at the center of Gallery II). A small engraved placard hangs below.
  *
  * Hovering switches the cursor to pointer (no visual brighten — the
  * frame stays at one steady appearance). Clicking flies the camera
@@ -25,38 +26,30 @@ interface TributeFrameProps {
   onClick?: () => void;
 }
 
-const PHOTO_SRC = "/images/anime-brother.png";
 const SOUND_SRC = "/audio/wind-chime.mp3";
 const FRAME_W = 0.55;
 const FRAME_H = 0.7;
 
 export default function TributeFrame({ position, rotationY = 0, onClick }: TributeFrameProps) {
-  const [photoTex, setPhotoTex] = useState<THREE.Texture | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
-  // Imperative texture load so a slow/failing photo download can never
-  // blank the surrounding scene the way Suspense + useTexture can.
-  useEffect(() => {
-    const loader = new THREE.TextureLoader();
-    let cancelled = false;
-    loader.load(
-      PHOTO_SRC,
-      (t) => {
-        if (cancelled) return;
-        t.colorSpace = THREE.SRGBColorSpace;
-        t.anisotropy = 4;
-        setPhotoTex(t);
-      },
-      undefined,
-      () => {
-        // Photo failing to load shouldn't crash anything — the frame
-        // will just render with a dark fallback color.
-      }
-    );
-    return () => {
-      cancelled = true;
-    };
+  // Soft warm glow for the velvet doorway — canvas texture, made once.
+  const glowTex = useMemo(() => {
+    const size = 256;
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = size;
+    const ctx = canvas.getContext("2d")!;
+    const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+    g.addColorStop(0, "#6a3a5e");
+    g.addColorStop(0.55, "#3a1c36");
+    g.addColorStop(1, "#1c0b1a");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, size, size);
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
   }, []);
+  useEffect(() => () => glowTex.dispose(), [glowTex]);
 
   // Lazy-load the chime audio. If the file is missing, .play() rejects
   // silently and we never crash the page.
@@ -124,17 +117,24 @@ export default function TributeFrame({ position, rotationY = 0, onClick }: Tribu
         <planeGeometry args={[FRAME_W + 0.04, FRAME_H + 0.04]} />
         <meshStandardMaterial color="#1a120a" roughness={0.7} />
       </mesh>
-      {/* Photo — meshBasicMaterial (unlit) so the portrait always reads
-          clearly regardless of gallery lighting. Slight cream tint
-          (#fff8ec) softens any harsh white. */}
+      {/* Velvet doorway — deep plum with a soft inner glow (unlit so it
+          reads the same under any gallery lighting), inviting a click. */}
       <mesh position={[0, 0, 0.005]}>
         <planeGeometry args={[FRAME_W, FRAME_H]} />
-        <meshBasicMaterial
-          map={photoTex ?? undefined}
-          color={photoTex ? "#fff8ec" : "#1a1208"}
-          toneMapped={false}
-        />
+        <meshBasicMaterial map={glowTex} toneMapped={false} />
       </mesh>
+      <Text
+        position={[0, -FRAME_H / 2 + 0.07, 0.006]}
+        fontSize={0.026}
+        color="#e6c48a"
+        anchorX="center"
+        anchorY="middle"
+        letterSpacing={0.2}
+        maxWidth={FRAME_W - 0.06}
+        textAlign="center"
+      >
+        ENTER THE TRIBUTE ROOM
+      </Text>
 
       {/* Wall placard — small cream rectangle with brass border, mounted
           below the frame. Engraved memorial text in three lines. */}

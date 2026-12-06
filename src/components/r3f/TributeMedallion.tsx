@@ -5,6 +5,13 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { useEffect, useRef, useState } from "react";
 import { PooledPointLight } from "./LightPool";
+import { textureSrc } from "./textureSrc";
+
+// Jamal's portrait, framed on the front face of the pedestal.
+const PORTRAIT_SRC = "/images/anime-brother.png";
+const PORTRAIT_W = 0.28;
+const PORTRAIT_H = PORTRAIT_W * (1454 / 1082); // source aspect
+const PORTRAIT_Y = 0.6;
 
 /**
  * Memorial pendant medallion in a glass-domed wooden vitrine. Sits
@@ -57,6 +64,21 @@ export default function TributeMedallion({
   onClick,
 }: TributeMedallionProps) {
   const medallionRef = useRef<THREE.Group>(null);
+  // Imperative load (like the other memorial textures) so a slow download
+  // can never blank the scene the way Suspense + useTexture can.
+  const [portraitTex, setPortraitTex] = useState<THREE.Texture | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    new THREE.TextureLoader().load(textureSrc(PORTRAIT_SRC), (t) => {
+      if (cancelled) return;
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.anisotropy = 4;
+      setPortraitTex(t);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   const [paused, setPaused] = useState(false);
   const [hovered, setHovered] = useState(false);
   const [frontTex, setFrontTex] = useState<THREE.Texture | null>(null);
@@ -166,8 +188,26 @@ export default function TributeMedallion({
         />
       </mesh>
 
-      {/* Brass placard mounted on the front face of the column */}
-      <group position={[0, 0.55, 0.211]}>
+      {/* Jamal's portrait — gold-framed on the front face of the column,
+          above the name placard. Unlit (meshBasicMaterial) so it always
+          reads clearly. */}
+      <group position={[0, PORTRAIT_Y, 0.211]}>
+        <mesh>
+          <planeGeometry args={[PORTRAIT_W + 0.04, PORTRAIT_H + 0.04]} />
+          <meshStandardMaterial color="#b89248" metalness={0.75} roughness={0.35} />
+        </mesh>
+        <mesh position={[0, 0, 0.001]}>
+          <planeGeometry args={[PORTRAIT_W + 0.012, PORTRAIT_H + 0.012]} />
+          <meshStandardMaterial color="#1a120a" roughness={0.8} />
+        </mesh>
+        <mesh position={[0, 0, 0.002]}>
+          <planeGeometry args={[PORTRAIT_W, PORTRAIT_H]} />
+          <meshBasicMaterial map={portraitTex ?? undefined} color={portraitTex ? "#ffffff" : "#2a1c10"} toneMapped={false} />
+        </mesh>
+      </group>
+
+      {/* Brass placard mounted on the front face of the column, below the portrait */}
+      <group position={[0, 0.25, 0.211]}>
         {/* Brass border */}
         <mesh position={[0, 0, 0]}>
           <planeGeometry args={[0.34, 0.1]} />
