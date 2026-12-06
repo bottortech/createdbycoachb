@@ -37,10 +37,9 @@ import { LightPool, lightPoolStats } from "./LightPool";
 import MazeRoom from "./MazeRoom";
 import { generateMaze, solveMaze, cellAt, type Maze } from "@/lib/maze";
 
-// Shown to visitors who reach the center of the maze room.
-// TODO(Coach B): confirm the real code before going live — it must be a code
-// set up to actually apply 10% off.
-const MAZE_DISCOUNT_CODE = "MAZE10";
+// Shown to visitors who reach the center of the maze room: 10% off a
+// project with Coach B (code confirmed by Coach B, Dec 2026).
+const MAZE_DISCOUNT_CODE = "Maze10";
 // Where "Leave Maze" puts you: in front of the maze painting on the east end
 // wall, facing back into the gallery (clear of the service pedestals).
 const MAZE_EXIT_POS: [number, number, number] = [16.6, 0, 0.3];
