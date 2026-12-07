@@ -85,3 +85,46 @@ export default function WallTrim() {
     </group>
   );
 }
+
+// Shallow ceiling beams across each gallery every ~3m: [x0, z0, x1, z1]
+// spanning the corridor's width. Spaced to clear the hanging signs
+// (x=2.4, x=-4.6) and Gallery III's entrance beam (z=1).
+const BEAMS: [number, number, number, number][] = [
+  // Main Gallery (x 0..19): across z -4..1
+  ...[4, 7, 10, 13, 16].map((x) => [x, -4, x, 1] as [number, number, number, number]),
+  // Gallery II (x -19..0)
+  ...[-7.5, -10.5, -13.5, -16.5].map((x) => [x, -4, x, 1] as [number, number, number, number]),
+  // Gallery III (z 1..17): across x -3.75..1.25
+  ...[4, 7, 10, 13, 16].map((z) => [-3.75, z, 1.25, z] as [number, number, number, number]),
+];
+const BEAM_W = 0.16;
+const BEAM_D = 0.12; // how far it drops below the ceiling
+
+/** Walnut ceiling beams, one instanced mesh (one draw call). */
+export function CeilingBeams() {
+  const ref = useRef<THREE.InstancedMesh>(null);
+  useLayoutEffect(() => {
+    const mesh = ref.current;
+    if (!mesh) return;
+    const m = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    const up = new THREE.Vector3(0, 1, 0);
+    BEAMS.forEach(([x0, z0, x1, z1], i) => {
+      q.setFromAxisAngle(up, Math.atan2(-(z1 - z0), x1 - x0));
+      m.compose(
+        new THREE.Vector3((x0 + x1) / 2, H - BEAM_D / 2, (z0 + z1) / 2),
+        q,
+        new THREE.Vector3(Math.hypot(x1 - x0, z1 - z0), BEAM_D, BEAM_W)
+      );
+      mesh.setMatrixAt(i, m);
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+    mesh.computeBoundingSphere();
+  }, []);
+  return (
+    <instancedMesh ref={ref} args={[undefined, undefined, BEAMS.length]} frustumCulled={false}>
+      <boxGeometry args={[1, 1, 1]} />
+      <meshStandardMaterial color="#241a11" roughness={0.6} />
+    </instancedMesh>
+  );
+}

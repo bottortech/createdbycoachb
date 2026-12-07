@@ -26,7 +26,7 @@ import WallArtwork from "./WallArtwork";
 import SpotLightWithTarget from "./SpotLightWithTarget";
 import DoorwayCulled from "./DoorwayCulled";
 import GalleryThree, { G3_X_MIN, G3_X_MAX } from "./GalleryThree";
-import WallTrim from "./WallTrim";
+import WallTrim, { CeilingBeams } from "./WallTrim";
 import { Doorway, GrandOpening, HangingSign, PolishedFloorMaterial } from "./Architecture";
 import HiddenLetter from "./HiddenLetter";
 import { DiamondPedestal, EnvelopePedestal, PhonePedestal, ConnectPedestal } from  "./ServicePedestal";
@@ -355,13 +355,22 @@ const ARTWORKS: ArtworkDef[] = [
 
 // Projector in the corridor at x=2, rotation [0, PI/2, 0].
 // R_y(PI/2) maps local +x → world -z, so the lens (local +x) faces the bottom wall at z=-4.
-// LENS_WZ = PROJ[2] - 0.22  (local x=+0.22 → world z = PROJ_Z - 0.22)
-const PROJ: [number, number, number] = [1.2, 1.52, -0.8];
+// Ceiling-mounted on a gold rod (was on a pole in the walkway at chest
+// height, which read as a dark block and could be walked through).
+const CEIL = 3.6; // ceiling height
+const PROJ: [number, number, number] = [1.2, 3.05, -0.8];
 const SCREEN_CENTER: [number, number, number] = [1.2, 1.78, GZ - GW + 0.002]; // bottom wall z≈-3.998
 const SW = 2.3;
 const SH = 1.28;
-const LENS_WZ = PROJ[2] - 0.22;                         // ≈ -1.02
-const BEAM_LEN = Math.abs(SCREEN_CENTER[2] - LENS_WZ);  // ≈ 2.98
+// Aim: the body's local +x (lens side) points from the projector to the
+// screen center; the beam and spotlight run from the lens to the screen.
+const _projDir = new THREE.Vector3(SCREEN_CENTER[0] - PROJ[0], SCREEN_CENTER[1] - PROJ[1], SCREEN_CENTER[2] - PROJ[2]).normalize();
+const PROJ_YAW = Math.atan2(-_projDir.z, _projDir.x);
+const PROJ_PITCH = Math.atan2(_projDir.y, Math.hypot(_projDir.x, _projDir.z));
+const LENS: [number, number, number] = [PROJ[0] + _projDir.x * 0.24, PROJ[1] + _projDir.y * 0.24, PROJ[2] + _projDir.z * 0.24];
+const BEAM_LEN = Math.hypot(SCREEN_CENTER[0] - LENS[0], SCREEN_CENTER[1] - LENS[1], SCREEN_CENTER[2] - LENS[2]);
+const BEAM_MID: [number, number, number] = [(LENS[0] + SCREEN_CENTER[0]) / 2, (LENS[1] + SCREEN_CENTER[1]) / 2, (LENS[2] + SCREEN_CENTER[2]) / 2];
+const BEAM_QUAT = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), _projDir);
 
 function ProjectorDisplay() {
   const [slide, setSlide] = useState(0);
@@ -391,19 +400,25 @@ function ProjectorDisplay() {
 
   return (
     <>
-      {/* ── Projector body on stand ─────────────────────────────── */}
-      <group position={PROJ} rotation={[0, Math.PI / 2, 0]}>
-        <mesh position={[0, -PROJ[1] / 2, 0]}>
-          <cylinderGeometry args={[0.022, 0.028, PROJ[1], 8]} />
-          <meshStandardMaterial color="#1a1a28" metalness={0.7} roughness={0.35} />
+      {/* ── Projector, hung from the ceiling on a gold rod ───────── */}
+      <group position={PROJ} rotation={[0, PROJ_YAW, 0]}>
+        <mesh position={[0, (CEIL - PROJ[1]) / 2 + 0.05, 0]}>
+          <cylinderGeometry args={[0.012, 0.012, CEIL - PROJ[1] - 0.1, 8]} />
+          <meshStandardMaterial color="#b89248" metalness={0.85} roughness={0.3} />
         </mesh>
-        <mesh position={[0, -PROJ[1] + 0.008, 0]}>
-          <boxGeometry args={[0.26, 0.014, 0.26]} />
-          <meshStandardMaterial color="#111118" metalness={0.8} roughness={0.2} />
+        <mesh position={[0, CEIL - PROJ[1] - 0.01, 0]}>
+          <cylinderGeometry args={[0.07, 0.07, 0.02, 20]} />
+          <meshStandardMaterial color="#b89248" metalness={0.85} roughness={0.3} />
         </mesh>
+        <group rotation={[0, 0, PROJ_PITCH]}>
         <mesh>
           <boxGeometry args={[0.36, 0.2, 0.24]} />
-          <meshStandardMaterial color="#131320" metalness={0.3} roughness={0.7} />
+          <meshStandardMaterial color="#1f1710" metalness={0.35} roughness={0.5} />
+        </mesh>
+        {/* gold trim band around the body */}
+        <mesh>
+          <boxGeometry args={[0.362, 0.018, 0.242]} />
+          <meshStandardMaterial color="#b89248" metalness={0.85} roughness={0.3} />
         </mesh>
         <mesh position={[0, 0.1, 0]}>
           <boxGeometry args={[0.36, 0.007, 0.24]} />
@@ -435,22 +450,23 @@ function ProjectorDisplay() {
           <sphereGeometry args={[0.016, 8, 8]} />
           <meshStandardMaterial color="white" emissive="white" emissiveIntensity={2} transparent opacity={0.75} />
         </mesh>
+        </group>
       </group>
 
       {/* ── Beam ────────────────────────────────────────────────── */}
-      <group position={[PROJ[0], (PROJ[1] + SCREEN_CENTER[1]) / 2, (LENS_WZ + SCREEN_CENTER[2]) / 2]}>
-        <mesh rotation={[-Math.PI / 2, 0, 0]}>
+      <group position={BEAM_MID} quaternion={BEAM_QUAT}>
+        <mesh>
           <cylinderGeometry args={[SW / 2 + 0.12, 0.06, BEAM_LEN, 16, 1, true]} />
           <meshBasicMaterial color="#9070e0" transparent opacity={0.032} side={THREE.DoubleSide} depthWrite={false} />
         </mesh>
-        <mesh rotation={[-Math.PI / 2, 0, 0]}>
+        <mesh>
           <cylinderGeometry args={[SW / 3, 0.025, BEAM_LEN, 12, 1, true]} />
           <meshBasicMaterial color="#b090ff" transparent opacity={0.055} side={THREE.DoubleSide} depthWrite={false} />
         </mesh>
       </group>
 
 
-      <SpotLightWithTarget position={[PROJ[0], PROJ[1], LENS_WZ]} targetPosition={SCREEN_CENTER} intensity={10} angle={0.46} penumbra={0.45} distance={6} castShadow={false} />
+      <SpotLightWithTarget position={LENS} targetPosition={SCREEN_CENTER} intensity={10} angle={0.46} penumbra={0.45} distance={6} castShadow={false} />
 
       {/* ── Metallic plaque above the screen ───────────────────── */}
       <group position={[SCREEN_CENTER[0], SCREEN_CENTER[1] + SH / 2 + 0.11, SCREEN_CENTER[2] + 0.003]}>
@@ -1351,7 +1367,9 @@ export default function GalleryRoom({
     <>
       <ambientLight intensity={1.5} color="#fff0dd" />
       <hemisphereLight intensity={0.9} color="#ffe8cc" groundColor="#3a2a18" />
-      <fog attach="fog" args={["#1a1a1a", 8, 25]} />
+      {/* Warm walnut fog (was flat grey from 8–25m): the corridor ends now
+          read as atmosphere matching the walls. */}
+      <fog attach="fog" args={["#1d1610", 9, 30]} />
 
       {/* Main Gallery floor — reflective, scoped to corridor (x=0..19, z=-4..+1).
           Shrunk from the old 35×15 plane to prevent Z-fighting with Gallery II floor. */}
@@ -1381,6 +1399,8 @@ export default function GalleryRoom({
 
       {/* Baseboards + ceiling shadow line along every wall (3 draw calls) */}
       <WallTrim />
+      {/* Shallow walnut ceiling beams every 3m (1 draw call) */}
+      <CeilingBeams />
 
       {/* Visual audit phase 2: finished doorways, Gallery III's grand
           opening, and matching wing signs. */}

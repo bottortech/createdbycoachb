@@ -132,8 +132,12 @@ export default function WallArtwork({
   // Wide enough for the title on one line (~0.026m per character at the
   // title size) so long names like "Vision Minds Entertainment" never wrap
   // into the type line.
-  const plaqueW = Math.min(0.85, Math.max(0.5, width * 0.6, project.title.length * 0.026));
-  const plaqueH = 0.17;
+  const plaqueW = Math.min(1.25, Math.max(0.75, width * 0.75, project.title.length * 0.045));
+  const plaqueH = 0.3;
+  // Title sized to read from the walking camera (~5m away: an 8cm title is
+  // ~16px on screen; the old 4cm one was ~8px), shrunk only as far as a
+  // long name needs to stay on one line.
+  const plaqueTitleSize = Math.min(0.085, (plaqueW - 0.08) / (Math.max(project.title.length, 1) * 0.52));
 
   // Glow dimensions match the frame shape
   const glowW = hasFrameTexture ? frameW : width;
@@ -169,7 +173,7 @@ export default function WallArtwork({
             {/* Artwork behind — fills the inner opening of the frame */}
             <mesh position={[0, 0, 0.003]}>
               <planeGeometry args={[artScale, artScale / artAspect]} />
-              <meshStandardMaterial map={artTexture} toneMapped={false} />
+              <meshStandardMaterial map={artTexture} emissiveMap={artTexture} emissive="#ffffff" emissiveIntensity={0.4} toneMapped={false} />
             </mesh>
 
             {/* Frame PNG in front — transparent center shows artwork behind */}
@@ -229,7 +233,7 @@ export default function WallArtwork({
             {/* Artwork */}
             <mesh position={[0, 0, D - 0.004]}>
               <planeGeometry args={[artW, artH]} />
-              <meshStandardMaterial map={artTexture} toneMapped={false} />
+              <meshStandardMaterial map={artTexture} emissiveMap={artTexture} emissive="#ffffff" emissiveIntensity={0.4} toneMapped={false} />
             </mesh>
 
             {/* Glass */}
@@ -277,44 +281,47 @@ export default function WallArtwork({
 
       {/* Plaque — positioned below the frame's visual bottom (hidden for portal + decoys) */}
       {!isPortal && !noPlaque && (
-      <group position={[0, -(hasFrameTexture ? (frameType === "square" ? frameH / 2 - 0.12 : frameH / 2) : height / 2) - 0.12 - plaqueH / 2, 0.005]}>
-        {/* Walnut backing with a thin gold edge */}
-        <mesh>
-          <boxGeometry args={[plaqueW + 0.03, plaqueH + 0.03, 0.012]} />
-          <meshStandardMaterial color="#2a1d12" roughness={0.55} />
+      <group position={[0, -(hasFrameTexture ? (frameType === "square" ? frameH / 2 - 0.12 : frameH / 2) : height / 2) - 0.1 - plaqueH / 2, 0.005]}>
+        {/* Solid walnut body (4cm deep) with a gold edge */}
+        <mesh position={[0, 0, 0.02]}>
+          <boxGeometry args={[plaqueW + 0.05, plaqueH + 0.05, 0.04]} />
+          <meshStandardMaterial color="#2a1d12" roughness={0.5} />
         </mesh>
-        <mesh position={[0, 0, 0.0065]}>
-          <boxGeometry args={[plaqueW + 0.012, plaqueH + 0.012, 0.002]} />
-          <meshStandardMaterial color="#b89248" metalness={0.8} roughness={0.3} />
+        <mesh position={[0, 0, 0.041]}>
+          <boxGeometry args={[plaqueW + 0.018, plaqueH + 0.018, 0.003]} />
+          <meshStandardMaterial color="#b89248" metalness={0.85} roughness={0.3} />
         </mesh>
-        {/* Cream label face */}
-        <mesh position={[0, 0, 0.0082]}>
+        {/* Cream label face — a little self-lit so it reads in dim corners */}
+        <mesh position={[0, 0, 0.0435]}>
           <planeGeometry args={[plaqueW, plaqueH]} />
-          <meshStandardMaterial color="#efe4cc" roughness={0.9} />
+          <meshStandardMaterial color="#f1e7cf" emissive="#f1e7cf" emissiveIntensity={0.3} roughness={0.9} />
         </mesh>
-        {/* Title */}
+        {/* Title — outline in the same color thickens the strokes */}
         <Text
-          position={[0, 0.032, 0.009]}
-          fontSize={0.042}
-          color="#1a1108"
+          position={[0, 0.045, 0.045]}
+          fontSize={plaqueTitleSize}
+          color="#120c05"
+          outlineWidth={plaqueTitleSize * 0.045}
+          outlineColor="#120c05"
           anchorX="center"
           anchorY="middle"
-          maxWidth={plaqueW - 0.05}
+          maxWidth={plaqueW - 0.06}
           textAlign="center"
-          letterSpacing={0.01}
         >
           {project.title}
         </Text>
         {/* Work type */}
         <Text
-          position={[0, -0.038, 0.009]}
-          fontSize={0.026}
-          color="#6b5530"
+          position={[0, -0.075, 0.045]}
+          fontSize={0.042}
+          color="#5a4423"
+          outlineWidth={0.0015}
+          outlineColor="#5a4423"
           anchorX="center"
           anchorY="middle"
-          maxWidth={plaqueW - 0.05}
+          maxWidth={plaqueW - 0.06}
           textAlign="center"
-          letterSpacing={0.1}
+          letterSpacing={0.08}
         >
           {(WORK_TYPE[project.title] || project.category).toUpperCase()}
         </Text>
