@@ -22,7 +22,11 @@ export interface Maze {
   goal: { cell: [number, number]; pos: [number, number, number] };
   /** Cells from start to goal (inclusive), for reference/testing. */
   solution: [number, number][];
+  /** Cells holding a collectible coin — dead ends off the solution path. */
+  coins: [number, number][];
 }
+
+export const MAZE_COIN_COUNT = 5;
 
 /** Small seeded PRNG (mulberry32): same seed → same maze. */
 function rng(seed: number) {
@@ -150,6 +154,21 @@ export function generateMaze(seed: number): Maze {
     { minX: sx - MAZE_CELL / 2 - h, maxX: sx + MAZE_CELL / 2 + h, minZ: southZ + nookDepth - h, maxZ: southZ + nookDepth + h },
   );
 
+  // Coins: in dead ends (one open side), never the start or goal, favouring
+  // ones far from the entrance so wrong turns are worth exploring.
+  const coinRand = rng(seed ^ 0x9e3779b9);
+  const onPath = new Set(solution.map(([c, r]) => key(c, r)));
+  const deadEnds: [number, number][] = [];
+  for (let r = 0; r < N; r++)
+    for (let c = 0; c < N; c++)
+      if (neighbours(north, west, c, r).length === 1 && !onPath.has(key(c, r))) deadEnds.push([c, r]);
+  const fromStart = (cell: [number, number]) => solveMaze({ north, west }, startCell, cell).length;
+  const coins = deadEnds
+    .map((cell) => ({ cell, w: fromStart(cell) + coinRand() * 6 }))
+    .sort((a, b) => b.w - a.w)
+    .slice(0, MAZE_COIN_COUNT)
+    .map((d) => d.cell);
+
   const startZ = southZ + nookDepth * 0.55;
   const [gx, gz] = cellCenter(...goalCell);
   return {
@@ -159,5 +178,6 @@ export function generateMaze(seed: number): Maze {
     start: { cell: startCell, pos: [sx, 0, startZ], facing: [sx, 0, southZ - MAZE_CELL] },
     goal: { cell: goalCell, pos: [gx, 0, gz] },
     solution,
+    coins,
   };
 }

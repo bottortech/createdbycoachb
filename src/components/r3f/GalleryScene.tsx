@@ -5,7 +5,7 @@ import { useProgress, PerformanceMonitor } from "@react-three/drei";
 import * as THREE from "three";
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import GalleryRoom, { STOPS, TOUR_LAST, PORTAL_STOP, VAULT_CASE_START, MUSIC_ROOM_CAMERA } from "./GalleryRoom";
+import GalleryRoom, { STOPS, PORTAL_STOP, VAULT_CASE_START, MUSIC_ROOM_CAMERA } from "./GalleryRoom";
 import { BOOKING_PAYMENT_URL, LINKEDIN_URL, GITHUB_URL, ENTERPRISE_PDF_URL } from "@/lib/links";
 import { ENTERPRISE_DESCRIPTION, ENTERPRISE_SERVICES } from "@/data/enterprise";
 import ContactForm from "../ContactForm";
@@ -36,8 +36,9 @@ import FPSMeter from "./FPSMeter";
 import { LightPool, lightPoolStats } from "./LightPool";
 import { TOUR_LABELS } from "./tourOrder";
 import MazeRoom from "./MazeRoom";
+import MazeMiniMap from "./MazeMiniMap";
 import SafeLoad from "./SafeLoad";
-import { generateMaze, solveMaze, cellAt, type Maze } from "@/lib/maze";
+import { generateMaze, solveMaze, cellAt, MAZE_COIN_COUNT, type Maze } from "@/lib/maze";
 import { nearestWalkable } from "@/lib/navPath";
 
 /** A stop's floor spot, moved to the nearest point the character can
@@ -202,6 +203,9 @@ export default function GalleryScene() {
   const [mazeHintReadyAt, setMazeHintReadyAt] = useState(0);
   const [mazePeeksLeft, setMazePeeksLeft] = useState(MAZE_PEEKS);
   const [mazeFade, setMazeFade] = useState(false);
+  // Indices into maze.coins picked up this run.
+  const [mazeCoins, setMazeCoins] = useState<number[]>([]);
+  const collectMazeCoin = useCallback((i: number) => setMazeCoins((c) => (c.includes(i) ? c : [...c, i])), []);
   // Phones: the scavenger-hunt code panel collapses to a small chip (it
   // covered artwork in the top-right); tap to expand, folds back after 4s.
   const [codeOpen, setCodeOpen] = useState(false);
@@ -856,6 +860,7 @@ export default function GalleryScene() {
     setMazeHintReadyAt(0);
     setMazePeeksLeft(MAZE_PEEKS);
     setMazeCodeCopied(false);
+    setMazeCoins([]);
     cameraFramingRef.current = null;
     placeAvatar(m.start.pos, m.start.facing);
   }, [placeAvatar]);
@@ -1333,7 +1338,7 @@ export default function GalleryScene() {
           />
         </SafeLoad>
         {maze && (
-          <SafeLoad label="maze"><MazeRoom maze={maze} hintPath={mazeHint} characterStateRef={characterStateRef} onReachGoal={handleMazeGoal} /></SafeLoad>
+          <SafeLoad label="maze"><MazeRoom maze={maze} hintPath={mazeHint} characterStateRef={characterStateRef} onReachGoal={handleMazeGoal} collectedCoins={mazeCoins} onCollectCoin={collectMazeCoin} soundOn={musicPlaying} /></SafeLoad>
         )}
         </LightPool>
 
@@ -1375,7 +1380,13 @@ export default function GalleryScene() {
         <>
           <div className="pointer-events-none fixed left-1/2 top-20 z-[150] -translate-x-1/2 rounded-full border border-gallery-accent/40 bg-black/70 px-4 py-1.5 font-mono text-sm tracking-widest text-gallery-accent">
             <MazeTimer startedAt={mazeStartedAt} stoppedMs={mazeWonMs} />
+            <span className="ml-3 text-amber-300">● {mazeCoins.length}/{MAZE_COIN_COUNT}</span>
           </div>
+          {mazeWonMs === null && (
+            <div className={`pointer-events-none fixed z-[150] ${isMobile ? "left-3 top-32" : "right-5 top-20"}`}>
+              <MazeMiniMap maze={maze} characterStateRef={characterStateRef} collectedCoins={mazeCoins} size={isMobile ? 112 : 168} />
+            </div>
+          )}
           {mazeWonMs === null && (
             <div className={`fixed z-[150] flex gap-2 ${isMobile ? "bottom-28 right-3 flex-col" : "bottom-6 left-1/2 -translate-x-1/2"}`}>
               <button
@@ -1408,6 +1419,12 @@ export default function GalleryScene() {
               <div className="w-full max-w-sm rounded-2xl border border-gallery-accent/50 bg-[#0f0d0a]/95 p-6 text-center shadow-2xl">
                 <p className="text-[10px] uppercase tracking-[0.3em] text-gallery-muted">You found the center</p>
                 <p className="mt-2 font-mono text-3xl text-gallery-accent">{fmtTime(mazeWonMs)}</p>
+                <p className="mt-2 text-xs text-amber-300">Coins found: {mazeCoins.length} / {MAZE_COIN_COUNT}</p>
+                {mazeCoins.length === MAZE_COIN_COUNT && (
+                  <p className="mx-auto mt-2 inline-block rounded-full border border-amber-300/60 bg-amber-300/10 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-amber-200">
+                    Coin Master — all {MAZE_COIN_COUNT} coins found
+                  </p>
+                )}
                 <p className="mt-4 text-sm text-white/85">Here&apos;s 10% off your project with Coach B:</p>
                 <button
                   onClick={() => {
