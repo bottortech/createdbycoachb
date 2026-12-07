@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Container from "@/components/Container";
-import type { ProjectEntry } from "@/data/projects";
+import { FEATURED_ORDER, type ProjectEntry } from "@/data/projects";
 import SectionHeader from "./SectionHeader";
 import { ArrowUpRightIcon } from "./icons";
 
@@ -152,7 +152,11 @@ function spanLast(i: number, count: number, cls: string) {
 }
 
 export default function WorkSection({ projects, onSelect }: WorkSectionProps) {
-  const featured = projects.filter((p) => p.showcaseSize === "featured");
+  const featuredRank = (p: ProjectEntry) => {
+    const i = (FEATURED_ORDER as readonly string[]).indexOf(p.id);
+    return i < 0 ? Infinity : i;
+  };
+  const featured = projects.filter((p) => p.showcaseSize === "featured").sort((a, b) => featuredRank(a) - featuredRank(b));
   const standard = projects.filter((p) => (p.showcaseSize ?? "standard") === "standard");
   const compact = projects.filter((p) => p.showcaseSize === "compact");
 

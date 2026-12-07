@@ -110,7 +110,7 @@ export const STOPS: GalleryStop[] = [
   { pos: [4, 1.7, GZ + GW - 1.6], lookAt: [4, 1.7, GZ + GW],       label: "Vision Minds Entertainment", tier: 3 },
   // Flagship — RYMA, placed next to Vision Minds in the same early open run
   // on the top wall (matches the ARTWORKS entry's position).
-  { pos: [7.5, 1.7, GZ + GW - 1.6], lookAt: [7.5, 1.7, GZ + GW],     label: "RYMA",                  tier: 2 },
+  { pos: [7, 1.7, GZ + GW - 1.6], lookAt: [7, 1.7, GZ + GW],     label: "RYMA",                  tier: 2 },
   // Client/creative — top wall
   { pos: [-6, 1.7, GZ - GW + 1.6], lookAt: [-6, 1.7, GZ - GW],      label: "Carla's Creation",      tier: 3 },
   { pos: [-6.5, 1.7, GZ + GW - 1.6], lookAt: [-6.5, 1.7, GZ + GW],      label: "JB TV",                 tier: 3 },
@@ -124,7 +124,7 @@ export const STOPS: GalleryStop[] = [
   // literally every approach (including the plain adjacent step from "The
   // Standard") clipped it. -0.5 sits outside the goat's z-range entirely.
   { pos: [-15.5, 1.7, GZ + GW - 1.6], lookAt: [-15.5, 1.7, GZ + GW],   label: "RetroRack Logo",        tier: 2 },
-  { pos: [14.5, 1.7, GZ + GW - 1.6], lookAt: [14.5, 1.7, GZ + GW],   label: "Bottor Assist",         tier: 1 },
+  { pos: [13.75, 1.7, GZ + GW - 1.6], lookAt: [13.75, 1.7, GZ + GW],   label: "Bottor Assist",         tier: 1 },
   // Brand
   { pos: [-11, 1.7, GZ - GW + 1.6], lookAt: [-11, 1.7, GZ - GW],   label: "By Any Means",          tier: 3 },
   { pos: [16.75, 1.7, GZ - GW + 1.6], lookAt: [16.75, 1.7, GZ - GW],     label: "RetroRack Extension",   tier: 3 },
@@ -164,6 +164,7 @@ export const STOPS: GalleryStop[] = [
   { pos: [-2.15, 1.7, 5], lookAt: [-3.75, 1.7, 5],   label: "SIX Tune",                    tier: 2 },
   { pos: [-0.35, 1.7, 8], lookAt: [1.25, 1.7, 8],     label: "KLARITY",                     tier: 2 },
   { pos: [-1.25, 1.7, 14.5], lookAt: [-1.25, 1.9, 17],          label: "SIX",                         tier: 1 },
+  { pos: [16.5, 1.7, GZ + GW - 1.6], lookAt: [16.5, 1.7, GZ + GW],   label: "Bottor Technologies",         tier: 1 },
   // Memorial — at the heart of Gallery II (x≈-9.5). The wall frame (portal to
   // the tribute room) hangs on the north wall in the gap between Kinlo and
   // 5 Star Craftsmanship; the pendant vitrine stands at the wing's center,
@@ -279,9 +280,11 @@ const SOUTH: [number, number, number] = [0, 0, 0];
 // Main Gallery — Websites & Apps
 export const MAIN_GALLERY_ARTWORKS: ArtworkDef[] = [
   { position: [4, 1.9, GZ + GW], rotation: NORTH, width: 1.3, frame: "landscape", project: getProject("vision-minds") },
-  { position: [7.5, 1.9, GZ + GW], rotation: NORTH, width: 1.1, frame: "landscape", project: getProject("ryma") },
+  { position: [7, 1.9, GZ + GW], rotation: NORTH, width: 1.1, frame: "landscape", project: getProject("ryma") },
   { position: [11, 1.9, GZ + GW], rotation: NORTH, width: 1.1, frame: "landscape", project: getProject("retrorack") },
-  { position: [14.5, 1.9, GZ + GW], rotation: NORTH, width: 1.0, frame: "landscape", project: getProject("bottor-assist") },
+  { position: [13.75, 1.9, GZ + GW], rotation: NORTH, width: 1.0, frame: "landscape", project: getProject("bottor-assist") },
+  // The company behind the products — next to Bottor Assist at the east end.
+  { position: [16.5, 1.9, GZ + GW], rotation: NORTH, width: 1.1, frame: "landscape", project: getProject("bottor-technologies") },
   { position: [7, 1.9, GZ - GW], rotation: SOUTH, width: 1.2, frame: "landscape", project: wallImage("kinlo", "kinlo.jpg") },
   { position: [10.25, 1.9, GZ - GW], rotation: SOUTH, width: 1.2, frame: "landscape", project: wallImage("five-star-craftsmanship", "five-star-craftsmanship.jpg") },
   { position: [13.5, 1.9, GZ - GW], rotation: SOUTH, width: 1.2, frame: "landscape", project: wallImage("bottor-learning-foundation", "bottor-learning-foundation.jpg") },

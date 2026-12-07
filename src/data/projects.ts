@@ -28,6 +28,10 @@ export interface ProjectEntry extends Project {
 // gallery's wall art (src/components/r3f/GalleryRoom.tsx). Add a project
 // here once and it shows up in both views — no more hand-copying an entry
 // into one file and forgetting the other.
+// The homepage's "Flagship products" row, in this order. Only these get
+// showcaseSize "featured".
+export const FEATURED_ORDER = ["six", "ryma", "wigglewoo", "bottor-learning-foundation", "retrorack", "bottor-technologies"] as const;
+
 export const PROJECTS: ProjectEntry[] = [
   {
     id: "wigglewoo",
@@ -77,7 +81,7 @@ export const PROJECTS: ProjectEntry[] = [
     tags: ["Web App", "React", "Full Stack"],
     link: "https://retrorack.app/",
     linkLabel: "Visit RetroRack",
-    showcaseSize: "standard",
+    showcaseSize: "featured",
   },
   {
     id: "bottor-assist",
@@ -89,6 +93,17 @@ export const PROJECTS: ProjectEntry[] = [
     link: "https://bottor-assist-xxxxx.lovable.app/",
     linkLabel: "Explore Bottor Assist",
     showcaseSize: "standard",
+  },
+  {
+    id: "bottor-technologies",
+    title: "Bottor Technologies",
+    category: "Company Website",
+    image: "/images/bottor-technologies.jpg",
+    description: "The home of Bottor Technologies Inc., a Milwaukee software development company that builds custom software, mobile apps, web platforms, and games for businesses and organizations, alongside its own products like SIX, RYMA, Kinlo, and RetroRack.",
+    tags: ["Company Site", "Software Studio", "Milwaukee"],
+    link: "https://bottortechnologies.com",
+    linkLabel: "Visit Bottor Technologies",
+    showcaseSize: "featured",
   },
   {
     id: "professor-wigglewoo",
@@ -156,7 +171,7 @@ export const PROJECTS: ProjectEntry[] = [
     tags: ["Web Design", "Nonprofit", "Education"],
     link: "https://bottorlearningfoundation.org/",
     linkLabel: "Visit the Foundation",
-    showcaseSize: "standard",
+    showcaseSize: "featured",
   },
   {
     id: "five-star-craftsmanship",

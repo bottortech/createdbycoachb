@@ -17,6 +17,7 @@ const STOP_META: Record<string, { thumb: string; type: string }> = {
   "RetroRack Logo":         { thumb: "/images/retro-rack-logo.jpg",       type: "Brand Logo Design" },
   "RetroRack Extension":    { thumb: "/images/retrorack-extension.jpg",   type: "Chrome Extension / Cross Listing Tool" },
   "Bottor Assist":          { thumb: "/images/bottor-assist.jpg",         type: "AI Tool / Web App" },
+  "Bottor Technologies":    { thumb: "/images/bottor-technologies.jpg",   type: "Company Website" },
   "By Any Means":           { thumb: "/images/By-any-means-logo.jpg",     type: "Brand Logo Design" },
   "WiggleWoo Character":    { thumb: "/images/Wiggle-Woo-Character.png",  type: "Character Design" },
   "Professor WiggleWoo":    { thumb: "/images/book-cover.jpg",            type: "Children's Book" },

@@ -119,10 +119,10 @@ const HIDDEN_LETTERS: ReadonlyArray<HiddenLetterPlacement> = [
   // D — front face of the goat statue's marble pedestal.
   // Visible at Stop 7 where the camera looks down at the goat.
   { char: "D", position: [10, 0.3, -0.95], size: 0.11 },
-  // E — north wall, centered under the Bottor Assist plaque (x=14.5).
+  // E — north wall, centered under the Bottor Assist plaque (x=13.75).
   // Visible at the Bottor Assist stop, which looks north at the artwork.
   // (Was x=15.5 from the old layout — off to the side of the piece.)
-  { char: "E", position: [14.5, 0.8, 0.99], rotation: [0, Math.PI, 0], size: 0.13 },
+  { char: "E", position: [13.75, 0.8, 0.99], rotation: [0, Math.PI, 0], size: 0.13 },
   // V — south wall, centered under the Kinlo plaque (x=7).
   // Visible at the Kinlo stop, which looks south at the artwork.
   { char: "V", position: [7.0, 0.8, -3.99], size: 0.13 },
