@@ -28,7 +28,10 @@ import DoorwayCulled from "./DoorwayCulled";
 import GalleryThree, { G3_X_MIN, G3_X_MAX } from "./GalleryThree";
 import WallTrim, { CeilingBeams } from "./WallTrim";
 import SafeLoad from "./SafeLoad";
-import { Doorway, GrandOpening, HangingSign, PolishedFloorMaterial } from "./Architecture";
+import { Doorway, GrandOpening, HangingSign, PolishedFloorMaterial, ROOM_WALLS } from "./Architecture";
+import { TitleWall, Bench, VelvetRope, Vitrine, EntranceTitle, FloorPlan, WallSeam } from "./MuseumPieces";
+import GalleryGuard from "./GalleryGuard";
+import { GALLERY_TITLES } from "./galleryTitles";
 import HiddenLetter from "./HiddenLetter";
 import { DiamondPedestal, EnvelopePedestal, PhonePedestal, ConnectPedestal } from  "./ServicePedestal";
 import type { CharacterOutState } from "./CharacterController";
@@ -116,7 +119,7 @@ export const STOPS: GalleryStop[] = [
   { pos: [-6.5, 1.7, GZ + GW - 1.6], lookAt: [-6.5, 1.7, GZ + GW],      label: "JB TV",                 tier: 3 },
   { pos: [-11, 1.7, GZ + GW - 1.6], lookAt: [-11, 1.7, GZ + GW],      label: "Lush Brows",            tier: 3 },
   // Tools — bottom wall
-  { pos: [11, 1.7, GZ + GW - 1.6], lookAt: [11, 1.7, GZ + GW],      label: "RetroRack",             tier: 2 },
+  { pos: [11.3, 1.7, GZ + GW - 1.6], lookAt: [11, 1.7, GZ + GW],      label: "RetroRack",             tier: 2 },
   // Goat — camera pulls back, raised higher, looking down at the statue
   { pos: [8.5, 2.4, GZ + 1.2], lookAt: [10, 0.6, GZ],        label: "The Standard",          tier: 1 },
   // z pulled north from GZ to -0.5 — the goat statue's footprint (x:9.3..10.7,
@@ -160,7 +163,7 @@ export const STOPS: GalleryStop[] = [
   { pos: [13.5, 1.7, GZ - GW + 1.6], lookAt: [13.5, 1.7, GZ - GW],    label: "Bottor Learning Foundation",  tier: 3 },
   // 0.85m toward its (north) wall: the memorial pendant vitrine stands on
   // the walkway's centerline at x=-9.5, right beside this spot.
-  { pos: [10.25, 1.7, GZ - GW + 1.6], lookAt: [10.25, 1.7, GZ - GW],   label: "5 Star Craftsmanship",        tier: 3 },
+  { pos: [10.25, 1.7, GZ - GW + 1.25], lookAt: [10.25, 1.7, GZ - GW],   label: "5 Star Craftsmanship",        tier: 3 },
   { pos: [-2.15, 1.7, 5], lookAt: [-3.75, 1.7, 5],   label: "SIX Tune",                    tier: 2 },
   { pos: [-0.35, 1.7, 8], lookAt: [1.25, 1.7, 8],     label: "KLARITY",                     tier: 2 },
   { pos: [-1.25, 1.7, 14.5], lookAt: [-1.25, 1.9, 17],          label: "SIX",                         tier: 1 },
@@ -1410,7 +1413,7 @@ export default function GalleryRoom({
       <mesh position={[0, H / 2, -1]} rotation={[0, Math.PI, 0]}><planeGeometry args={[1.9, H]} /><meshStandardMaterial map={tile(wallTex, 1.9, H, "wall")} color={wc} /></mesh>
 
       {/* Main gallery top wall — starts at Gallery III's east wall (x=G3_X_MAX) */}
-      <mesh position={[(G3_X_MAX + 20) / 2, H / 2, GZ + GW]} rotation={[0, Math.PI, 0]}><planeGeometry args={[20 - G3_X_MAX, H]} /><meshStandardMaterial map={tile(wallTex, 20 - G3_X_MAX, H, "wall")} color={wc} /></mesh>
+      <mesh position={[(G3_X_MAX + 20) / 2, H / 2, GZ + GW]} rotation={[0, Math.PI, 0]}><planeGeometry args={[20 - G3_X_MAX, H]} /><meshStandardMaterial map={tile(wallTex, 20 - G3_X_MAX, H, "wall")} color={ROOM_WALLS.main} /></mesh>
 
       {/* Gallery III — open wing north off the entrance (x=G3_X_MIN..G3_X_MAX) */}
       <GalleryThree wallTex={wallTex} floorTex={floorTex} ceilingTex={ceilingTex} artPositions={GALLERY_III_ARTWORKS.map((a) => a.position)} />
@@ -1420,10 +1423,38 @@ export default function GalleryRoom({
       {/* Shallow walnut ceiling beams every 3m (1 draw call) */}
       <CeilingBeams />
 
+      {/* ── Museum Pass: title walls, furniture, guard, entrance guide ── */}
+      {GALLERY_TITLES.map((t) => (
+        <TitleWall key={t.title} position={t.position} rotationY={t.rotationY} title={t.title} theme={t.theme} note={t.note} width={1.35} />
+      ))}
+      {/* Walnut seam where Gallery II's oxblood meets the Main Gallery's navy */}
+      <WallSeam position={[0, 0, GZ - GW]} />
+      <EntranceTitle position={[0, 2.93, -1 + 0.012]} />
+      <FloorPlan position={[0, 1.55, -1 - 0.012]} rotationY={Math.PI} width={1.1} />
+      {/* Benches facing each gallery's walls / SIX at the end of Gallery III */}
+      <Bench position={[-13.25, GZ]} />
+      <Bench position={[12.4, GZ]} />
+      <Bench position={[-1.25, 12.6]} />
+      {/* Velvet rope around the goat (footprint in collision.ts) */}
+      <VelvetRope x0={9.15} x1={10.85} z0={GZ - 0.65} z1={GZ + 0.65} />
+      {/* The printed Ladi Luck card in a case at Gallery II's west end */}
+      <SafeLoad label="vitrine ladi luck">
+        <Vitrine
+          position={[-17.6, GZ]}
+          image="/images/loyalty-ladiluck-physical.png"
+          label="LADI LUCK · Printed loyalty card"
+          onSelect={() => onSelectProject(getProject("ladi-luck-loyalty"))}
+        />
+      </SafeLoad>
+      {/* A guard by the AI Predictions Wing doorway, facing into Gallery II */}
+      <SafeLoad label="guard">
+        <GalleryGuard position={[-4.15, 0, GZ - GW + 0.45]} rotationY={0} />
+      </SafeLoad>
+
       {/* Visual audit phase 2: finished doorways, Gallery III's grand
           opening, and matching wing signs. */}
-      <Doorway x0={-3.5} x1={-1.5} z={GZ - GW} wallTex={wallTex} />
-      <Doorway x0={3} x1={5} z={GZ - GW} wallTex={wallTex} />
+      <Doorway x0={-3.5} x1={-1.5} z={GZ - GW} wallTex={wallTex} color={ROOM_WALLS.galleryII} />
+      <Doorway x0={3} x1={5} z={GZ - GW} wallTex={wallTex} color={ROOM_WALLS.main} />
       <GrandOpening x0={G3_X_MIN} x1={G3_X_MAX} z={GZ + GW} />
       <SafeLoad label="sign gallery-iii"><HangingSign src="/images/signs/gallery-iii.png" position={[(G3_X_MIN + G3_X_MAX) / 2, 2.98, GZ + GW]} rotationY={Math.PI} width={1.5} /></SafeLoad>
       <SafeLoad label="sign gallery-ii"><HangingSign src="/images/signs/gallery-ii.png" position={[-4.6, 3.05, GZ]} rotationY={Math.PI / 2} width={1.5} /></SafeLoad>
@@ -1434,23 +1465,23 @@ export default function GalleryRoom({
           Bird's eye: [Gallery II x=-19..0] [entry] [Main Gallery x=0..19]      */}
       {/* North wall (z=+1, faces -z) — ends at Gallery III's west wall (x=G3_X_MIN) */}
       <mesh position={[(-19 + G3_X_MIN) / 2, H / 2, GZ + GW]} rotation={[0, Math.PI, 0]}>
-        <planeGeometry args={[G3_X_MIN + 19, H]} /><meshStandardMaterial map={tile(wallTex, G3_X_MIN + 19, H, "wall")} color={wc} />
+        <planeGeometry args={[G3_X_MIN + 19, H]} /><meshStandardMaterial map={tile(wallTex, G3_X_MIN + 19, H, "wall")} color={ROOM_WALLS.galleryII} />
       </mesh>
       {/* South wall (z=-4) — split by AI Predictions Wing doorway at x=-3.5..-1.5 */}
       {/* Left of doorway: x=-19 to x=-3.5 */}
       <mesh position={[-11.25, H / 2, GZ - GW]}>
-        <planeGeometry args={[15.5, H]} /><meshStandardMaterial map={tile(wallTex, 15.5, H, "wall")} color={wc} />
+        <planeGeometry args={[15.5, H]} /><meshStandardMaterial map={tile(wallTex, 15.5, H, "wall")} color={ROOM_WALLS.galleryII} />
       </mesh>
       {/* Right of doorway: x=-1.5 to x=0 */}
       <mesh position={[-0.75, H / 2, GZ - GW]} receiveShadow>
-        <planeGeometry args={[1.5, H]} /><meshStandardMaterial map={tile(wallTex, 1.5, H, "wall")} color={wc} />
+        <planeGeometry args={[1.5, H]} /><meshStandardMaterial map={tile(wallTex, 1.5, H, "wall")} color={ROOM_WALLS.galleryII} />
       </mesh>
       {/* West end wall of Gallery II — restored now that PredictionsWing is a separate south alcove */}
       <mesh position={[-19, H / 2, GZ]} rotation={[0, -Math.PI / 2, 0]}>
-        <planeGeometry args={[GW * 2, H]} /><meshStandardMaterial map={tile(wallTex, GW * 2, H, "wall")} color={wc} />
+        <planeGeometry args={[GW * 2, H]} /><meshStandardMaterial map={tile(wallTex, GW * 2, H, "wall")} color={ROOM_WALLS.galleryII} />
       </mesh>
       <mesh position={[-19, H / 2, GZ]} rotation={[0, Math.PI / 2, 0]}>
-        <planeGeometry args={[GW * 2, H]} /><meshStandardMaterial map={tile(wallTex, GW * 2, H, "wall")} color={wc} />
+        <planeGeometry args={[GW * 2, H]} /><meshStandardMaterial map={tile(wallTex, GW * 2, H, "wall")} color={ROOM_WALLS.galleryII} />
       </mesh>
       {/* Floor extension */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-9.5, 0, GZ]} receiveShadow>
@@ -1484,9 +1515,9 @@ export default function GalleryRoom({
       <PooledPointLight position={[-9.5, 2.2, GZ]} intensity={0.6} distance={20} color="#ffe8cc" />
 
       {/* Bottom gallery wall — split around the Tech Vault doorway (x=3..5, 2m wide) */}
-      <mesh position={[1.5, H / 2, GZ - GW]} receiveShadow><planeGeometry args={[3, H]} /><meshStandardMaterial map={tile(wallTex, 3, H, "wall")} color={wc} /></mesh>
-      <mesh position={[12.5, H / 2, GZ - GW]}><planeGeometry args={[15, H]} /><meshStandardMaterial map={tile(wallTex, 15, H, "wall")} color={wc} /></mesh>
-      <mesh position={[19, H / 2, GZ]} rotation={[0, -Math.PI / 2, 0]}><planeGeometry args={[GW * 2, H]} /><meshStandardMaterial map={tile(wallTex, GW * 2, H, "wall")} color={wc} /></mesh>
+      <mesh position={[1.5, H / 2, GZ - GW]} receiveShadow><planeGeometry args={[3, H]} /><meshStandardMaterial map={tile(wallTex, 3, H, "wall")} color={ROOM_WALLS.main} /></mesh>
+      <mesh position={[12.5, H / 2, GZ - GW]}><planeGeometry args={[15, H]} /><meshStandardMaterial map={tile(wallTex, 15, H, "wall")} color={ROOM_WALLS.main} /></mesh>
+      <mesh position={[19, H / 2, GZ]} rotation={[0, -Math.PI / 2, 0]}><planeGeometry args={[GW * 2, H]} /><meshStandardMaterial map={tile(wallTex, GW * 2, H, "wall")} color={ROOM_WALLS.main} /></mesh>
 
       {/* Track rails */}
       <mesh position={[0, H - 0.08, 0.5]}><boxGeometry args={[0.025, 0.025, 3.5]} /><meshStandardMaterial color="#222" metalness={0.7} roughness={0.4} /></mesh>

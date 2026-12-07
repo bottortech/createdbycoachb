@@ -10,6 +10,15 @@ import { tile } from "./tiledTexture";
 const WALNUT = "#2a1d12";
 const GOLD = "#b89248";
 const WALL = "#a8a4a0";
+// Each gallery is painted its own museum color (multiplied with the wall
+// texture, so these read much deeper on screen): forest green, oxblood,
+// midnight navy. The entrance keeps the original warm stone.
+export const ROOM_WALLS = {
+  entrance: WALL,
+  galleryIII: "#5f9a74",
+  galleryII: "#b85a5f",
+  main: "#5d76a8",
+} as const;
 const H = 3.6;
 
 /**
@@ -19,7 +28,7 @@ const H = 3.6;
  * 12cm walnut casing with a thin gold inner bead. Replaces the 4cm gold
  * posts, so the opening reads as a real door in a real wall.
  */
-export function Doorway({ x0, x1, z, height = 2.6, wallTex }: { x0: number; x1: number; z: number; height?: number; wallTex: THREE.Texture }) {
+export function Doorway({ x0, x1, z, height = 2.6, wallTex, color = WALL }: { x0: number; x1: number; z: number; height?: number; wallTex: THREE.Texture; color?: string }) {
   const w = x1 - x0;
   const cx = (x0 + x1) / 2;
   const headerH = H - height;
@@ -28,7 +37,7 @@ export function Doorway({ x0, x1, z, height = 2.6, wallTex }: { x0: number; x1: 
       {/* Header wall above the door, with a little depth */}
       <mesh position={[cx, height + headerH / 2, z]}>
         <boxGeometry args={[w, headerH, 0.06]} />
-        <meshStandardMaterial map={tile(wallTex, w, headerH, "wall")} color={WALL} />
+        <meshStandardMaterial map={tile(wallTex, w, headerH, "wall")} color={color} />
       </mesh>
       {/* Jambs + soffit (walnut lining of the opening) */}
       {[x0 + 0.015, x1 - 0.015].map((x) => (

@@ -4,7 +4,7 @@ import * as THREE from "three";
 import { tile } from "./tiledTexture";
 import SpotLightWithTarget from "./SpotLightWithTarget";
 import { PooledPointLight } from "./LightPool";
-import { PolishedFloorMaterial } from "./Architecture";
+import { PolishedFloorMaterial, ROOM_WALLS } from "./Architecture";
 
 // Gallery III — open wing running north off the entrance, through the gap in
 // the north wall between Gallery II and the Main Gallery.
@@ -18,7 +18,7 @@ const H = 3.6;
 const CX = (G3_X_MIN + G3_X_MAX) / 2;
 const LEN = G3_Z_MAX - G3_Z_MIN;
 const CZ = (G3_Z_MIN + G3_Z_MAX) / 2;
-const WALL_COLOR = "#a8a4a0";
+const WALL_COLOR = ROOM_WALLS.galleryIII;
 
 interface GalleryThreeProps {
   wallTex: THREE.Texture;

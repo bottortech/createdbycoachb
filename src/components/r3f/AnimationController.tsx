@@ -11,7 +11,7 @@ import { ACTIVE_CHARACTER, prepareCharacter, stripMixamoPrefix } from "./charact
 // hips position track — the only position track Mixamo clips carry; every
 // other bone is rotation-only and transfers as-is — is rescaled from the
 // skeleton the clip was recorded on to this character's hip height.
-function retargetClip(clip: THREE.AnimationClip, hipsRatio: number): THREE.AnimationClip {
+export function retargetClip(clip: THREE.AnimationClip, hipsRatio: number): THREE.AnimationClip {
   const out = clip.clone();
   out.tracks.forEach((track) => {
     const dot = track.name.indexOf(".");
@@ -28,7 +28,7 @@ export type MovementState = "idle" | "walk" | "walkBack" | "turnLeft" | "turnRig
 // All five Mixamo clips in one meshopt-compressed GLB (353 KB vs 2.6 MB for
 // the five source FBX files), named by MovementState. Regenerate with
 // scripts/convert-characters.mjs.
-const ANIMATIONS_PATH = "/character-movement/animations.glb";
+export const ANIMATIONS_PATH = "/character-movement/animations.glb";
 
 // Basic crossfade for now — Phase 4 is where blend quality gets tuned further.
 const FADE_SECONDS = 0.35;

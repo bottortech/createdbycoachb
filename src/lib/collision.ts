@@ -90,7 +90,16 @@ const LOW_OBSTACLES: BoxCollider[] = [
   footprint(17.5, GZ + 0.4, 0.7, 0.7, "service pedestal: enterprise"),
   footprint(17.5, GZ - 0.4, 0.7, 0.7, "service pedestal: commission"),
   footprint(17.5, GZ - 1.2, 0.7, 0.7, "service pedestal: appointments"),
-  footprint(10, GZ, 1.4, 1.0, "goat statue"),
+  // Goat statue inside its velvet rope (posts at x 9.15..10.85, z ±0.65)
+  footprint(10, GZ, 1.7, 1.3, "goat statue + velvet rope"),
+  // Museum benches (1.6m × 0.45m)
+  footprint(-13.25, GZ, 1.6, 0.45, "bench: gallery II"),
+  footprint(12.4, GZ, 1.6, 0.45, "bench: main gallery"),
+  footprint(-1.25, 12.6, 1.6, 0.45, "bench: gallery III"),
+  // Ladi Luck card vitrine (0.6m plinth + glass, 1.45m tall)
+  footprint(-17.6, GZ, 0.62, 0.62, "vitrine: ladi luck card"),
+  // Gallery guard by the AI Predictions Wing doorway
+  footprint(-4.15, -3.55, 0.5, 0.45, "gallery guard"),
   footprint(-9.5, GZ, 0.85, 0.85, "memorial pendant vitrine"), // 0.55m pedestal at 1.4x scale, + margin
 ];
 

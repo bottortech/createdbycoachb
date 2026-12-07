@@ -37,6 +37,7 @@ import { LightPool, lightPoolStats } from "./LightPool";
 import { TOUR_LABELS } from "./tourOrder";
 import MazeRoom from "./MazeRoom";
 import MazeMiniMap from "./MazeMiniMap";
+import GallerySounds from "./GallerySounds";
 import SafeLoad from "./SafeLoad";
 import { generateMaze, solveMaze, cellAt, MAZE_COIN_COUNT, type Maze } from "@/lib/maze";
 import { nearestWalkable } from "@/lib/navPath";
@@ -1381,6 +1382,10 @@ export default function GalleryScene() {
       {isMobile && entered && showCharacter && !anyOverlayOpen && (
         <MobileControls inputRef={joystickInputRef} />
       )}
+
+      {/* Footsteps, room hum and entrance murmur — follows the sound button;
+          the maze and portal rooms have their own audio. */}
+      <GallerySounds enabled={entered && musicPlaying && !maze && !portalActive} characterStateRef={characterStateRef} />
 
       {/* ── Maze room HUD: timer, hint, overhead peek, leave ── */}
       {maze && (
