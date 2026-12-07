@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useRef, useEffect } from "react";
 import { AnimatePresence, motion } from "framer-motion";
+import { TOUR_LABELS } from "./tourOrder";
 import { STOPS } from "./GalleryRoom";
 
 const STOP_META: Record<string, { thumb: string; type: string }> = {
@@ -49,6 +50,12 @@ export default function GalleryMap({ open, onClose, onSelectStop, onContinueTour
   const pieces = STOPS.map((stop, i) => ({ ...stop, index: i })).filter(
     (s) => s.label !== "Main Gallery" && s.label !== "Gallery II" && s.label !== "Gallery III" && s.label !== "" && !s.label.startsWith("__")
   );
+  // List pieces in tour order (tourOrder.ts); anything not on the tour last.
+  const tourPos = (label: string) => {
+    const i = (TOUR_LABELS as readonly string[]).indexOf(label);
+    return i < 0 ? Infinity : i;
+  };
+  pieces.sort((a, b) => tourPos(a.label) - tourPos(b.label));
 
   const mainGalleryIdx = STOPS.findIndex((s) => s.label === "Main Gallery");
   const galleryIIIdx   = STOPS.findIndex((s) => s.label === "Gallery II");

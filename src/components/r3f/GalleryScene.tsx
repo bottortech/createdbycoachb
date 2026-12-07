@@ -5,7 +5,7 @@ import { useProgress, PerformanceMonitor } from "@react-three/drei";
 import * as THREE from "three";
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import GalleryRoom, { STOPS, TOUR_LAST, PORTAL_STOP, VAULT_CASE_START, GALLERY_II_ART_START, GALLERY_II_ART_COUNT, MUSIC_ROOM_CAMERA } from "./GalleryRoom";
+import GalleryRoom, { STOPS, TOUR_LAST, PORTAL_STOP, VAULT_CASE_START, MUSIC_ROOM_CAMERA } from "./GalleryRoom";
 import { BOOKING_PAYMENT_URL, LINKEDIN_URL, GITHUB_URL, ENTERPRISE_PDF_URL } from "@/lib/links";
 import { ENTERPRISE_DESCRIPTION, ENTERPRISE_SERVICES } from "@/data/enterprise";
 import ContactForm from "../ContactForm";
@@ -34,6 +34,7 @@ import { getBoardSlots, getBoardView } from "./predictionsLayout";
 import MobileControls from "./MobileControls";
 import FPSMeter from "./FPSMeter";
 import { LightPool, lightPoolStats } from "./LightPool";
+import { TOUR_LABELS } from "./tourOrder";
 import MazeRoom from "./MazeRoom";
 import SafeLoad from "./SafeLoad";
 import { generateMaze, solveMaze, cellAt, type Maze } from "@/lib/maze";
@@ -577,40 +578,13 @@ export default function GalleryScene() {
     () => STOPS.findIndex((s) => s.label === "Main Gallery"),
     []
   );
-  const techVaultDoorwayIdx = useMemo(
-    () => STOPS.findIndex((s) => s.label === "Tech Vault"),
-    []
-  );
-  const galleryIIIdx = useMemo(
-    () => STOPS.findIndex((s) => s.label === "Gallery II"),
-    []
-  );
 
-  // Guided tour stop sequence (indices into STOPS).
-  const GUIDED_SEQUENCE = useMemo<number[]>(() => {
-    // Gallery II pieces live past the vault cases in STOPS, east → west.
-    const galleryIIOrder = Array.from({ length: GALLERY_II_ART_COUNT }, (_, i) => GALLERY_II_ART_START + i);
-    // The tour, in order (agreed with Coach B, Dec 2026). One loop, no
-    // backtracking: entrance piece → testimonials → Gallery II walking west
-    // to SIX → the memorial on the walk back → AI Predictions Wing → one
-    // look inside the Tech Vault → east down the main corridor, ending at
-    // Services. The "Main Gallery" overview and the individual vault cases
-    // stay on the map but aren't tour stops.
-    const byLabel = (l: string) => STOPS.findIndex((s) => s.label === l);
-    const seq: number[] = [
-      byLabel("WiggleWoo's Word Quest"),
-      byLabel("Client Reviews"),
-      galleryIIIdx,
-      ...galleryIIOrder,
-      byLabel("Memorial Pendant"),
-      byLabel("AI Predictions Wing"),
-      byLabel("__predictions_alcove"),
-      techVaultDoorwayIdx,
-      byLabel("__vault_overview"),
-    ];
-    for (let i = techVaultDoorwayIdx + 1; i <= TOUR_LAST; i++) seq.push(i);
-    return seq.filter((i) => i >= 0);
-  }, [techVaultDoorwayIdx, galleryIIIdx]);
+  // Guided tour stop sequence (indices into STOPS), from the shared
+  // label order in tourOrder.ts (also used by the Gallery Map).
+  const GUIDED_SEQUENCE = useMemo<number[]>(
+    () => TOUR_LABELS.map((l) => STOPS.findIndex((s) => s.label === l)).filter((i) => i >= 0),
+    []
+  );
 
 
   // Queue of remaining hops (intermediate waypoints + the final destination)
@@ -794,7 +768,7 @@ export default function GalleryScene() {
       guidedResumer.current = null;
       setVaultPromptOpen(false);
     };
-  }, [entered, autoTour, anyOverlayOpen, portalActive, GUIDED_SEQUENCE, techVaultDoorwayIdx]);
+  }, [entered, autoTour, anyOverlayOpen, portalActive, GUIDED_SEQUENCE]);
 
   // Tech Vault state — user is "inside" the vault at the Tech Vault stop or any
   // of the hidden case stops. The case key (null or "backend"/"aicore"/...) is

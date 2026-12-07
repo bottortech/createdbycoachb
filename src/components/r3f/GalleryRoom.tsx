@@ -107,30 +107,30 @@ export const STOPS: GalleryStop[] = [
   { pos: [4, 2.5, -3.5],     lookAt: [4, 1.0, -9],           label: "Tech Vault",            tier: 2 },
   // Vision Minds Entertainment — top wall, between the entrance and the
   // Carla's Creation narrative run (matches the ARTWORKS entry's position).
-  { pos: [3, 1.7, GZ],       lookAt: [3, 1.7, GZ + GW],       label: "Vision Minds Entertainment", tier: 3 },
+  { pos: [4, 1.7, GZ + GW - 1.6], lookAt: [4, 1.7, GZ + GW],       label: "Vision Minds Entertainment", tier: 3 },
   // Flagship — RYMA, placed next to Vision Minds in the same early open run
   // on the top wall (matches the ARTWORKS entry's position).
-  { pos: [4.6, 1.7, GZ],     lookAt: [4.6, 1.7, GZ + GW],     label: "RYMA",                  tier: 2 },
+  { pos: [7.5, 1.7, GZ + GW - 1.6], lookAt: [7.5, 1.7, GZ + GW],     label: "RYMA",                  tier: 2 },
   // Client/creative — top wall
-  { pos: [6, 1.7, GZ],       lookAt: [6, 1.7, GZ + GW],      label: "Carla's Creation",      tier: 3 },
-  { pos: [7, 1.7, GZ],       lookAt: [7, 1.7, GZ - GW],      label: "JB TV",                 tier: 3 },
-  { pos: [8, 1.7, GZ],       lookAt: [8, 1.7, GZ + GW],      label: "Lush Brows",            tier: 3 },
+  { pos: [-6, 1.7, GZ - GW + 1.6], lookAt: [-6, 1.7, GZ - GW],      label: "Carla's Creation",      tier: 3 },
+  { pos: [-6.5, 1.7, GZ + GW - 1.6], lookAt: [-6.5, 1.7, GZ + GW],      label: "JB TV",                 tier: 3 },
+  { pos: [-11, 1.7, GZ + GW - 1.6], lookAt: [-11, 1.7, GZ + GW],      label: "Lush Brows",            tier: 3 },
   // Tools — bottom wall
-  { pos: [9, 1.7, GZ],       lookAt: [9, 1.7, GZ - GW],      label: "RetroRack",             tier: 2 },
+  { pos: [11, 1.7, GZ + GW - 1.6], lookAt: [11, 1.7, GZ + GW],      label: "RetroRack",             tier: 2 },
   // Goat — camera pulls back, raised higher, looking down at the statue
   { pos: [8.5, 2.4, GZ + 1.2], lookAt: [10, 0.6, GZ],        label: "The Standard",          tier: 1 },
   // z pulled north from GZ to -0.5 — the goat statue's footprint (x:9.3..10.7,
   // z:-2..-1) reaches almost exactly to this stop's original position, so
   // literally every approach (including the plain adjacent step from "The
   // Standard") clipped it. -0.5 sits outside the goat's z-range entirely.
-  { pos: [10.5, 1.7, -0.5],  lookAt: [10.5, 1.7, GZ + GW],   label: "RetroRack Logo",        tier: 2 },
-  { pos: [11.5, 1.7, GZ],    lookAt: [11.5, 1.7, GZ - GW],   label: "Bottor Assist",         tier: 1 },
+  { pos: [-15.5, 1.7, GZ + GW - 1.6], lookAt: [-15.5, 1.7, GZ + GW],   label: "RetroRack Logo",        tier: 2 },
+  { pos: [14.5, 1.7, GZ + GW - 1.6], lookAt: [14.5, 1.7, GZ + GW],   label: "Bottor Assist",         tier: 1 },
   // Brand
-  { pos: [12.5, 1.7, GZ],    lookAt: [12.5, 1.7, GZ + GW],   label: "By Any Means",          tier: 3 },
-  { pos: [14, 1.7, GZ],      lookAt: [14, 1.7, GZ - GW],     label: "RetroRack Extension",   tier: 3 },
+  { pos: [-11, 1.7, GZ - GW + 1.6], lookAt: [-11, 1.7, GZ - GW],   label: "By Any Means",          tier: 3 },
+  { pos: [16.75, 1.7, GZ - GW + 1.6], lookAt: [16.75, 1.7, GZ - GW],     label: "RetroRack Extension",   tier: 3 },
   // Character
-  { pos: [15.5, 1.7, GZ],    lookAt: [15.5, 1.7, GZ + GW],   label: "WiggleWoo Character",   tier: 3 },
-  { pos: [16.5, 1.7, GZ],    lookAt: [16.5, 1.7, GZ - GW],   label: "Ladi Luck Loyalty",     tier: 3 },
+  { pos: [-2.15, 1.7, 11], lookAt: [-3.75, 1.7, 11],   label: "WiggleWoo Character",   tier: 3 },
+  { pos: [-15.5, 1.7, GZ - GW + 1.6], lookAt: [-15.5, 1.7, GZ - GW],   label: "Ladi Luck Loyalty",     tier: 3 },
   // Closing
   { pos: [16.5, 1.7, GZ],    lookAt: [19, 1.9, GZ],          label: "Professor WiggleWoo",   tier: 1 },
   // Service pedestals — last auto-tour stop
@@ -156,14 +156,14 @@ export const STOPS: GalleryStop[] = [
   // no existing stop index shifts; the guided tour visits them as a detour
   // right after "Gallery II", the same way it handles the vault cases.
   // Labels must match the Gallery Map's STOP_META keys.
-  { pos: [-5.5, 1.7, GZ],     lookAt: [-5.5, 1.7, GZ + GW],    label: "Kinlo",                       tier: 2 },
-  { pos: [-7.5, 1.7, GZ],     lookAt: [-7.5, 1.7, GZ - GW],    label: "Bottor Learning Foundation",  tier: 3 },
+  { pos: [7, 1.7, GZ - GW + 1.6], lookAt: [7, 1.7, GZ - GW],    label: "Kinlo",                       tier: 2 },
+  { pos: [13.5, 1.7, GZ - GW + 1.6], lookAt: [13.5, 1.7, GZ - GW],    label: "Bottor Learning Foundation",  tier: 3 },
   // 0.85m toward its (north) wall: the memorial pendant vitrine stands on
   // the walkway's centerline at x=-9.5, right beside this spot.
-  { pos: [-10, 1.7, GZ + 0.85], lookAt: [-10, 1.7, GZ + GW],   label: "5 Star Craftsmanship",        tier: 3 },
-  { pos: [-12.5, 1.7, GZ],    lookAt: [-12.5, 1.7, GZ - GW],   label: "SIX Tune",                    tier: 2 },
-  { pos: [-15, 1.7, GZ],      lookAt: [-15, 1.7, GZ + GW],     label: "KLARITY",                     tier: 2 },
-  { pos: [-16.5, 1.7, GZ],    lookAt: [-19, 1.9, GZ],          label: "SIX",                         tier: 1 },
+  { pos: [10.25, 1.7, GZ - GW + 1.6], lookAt: [10.25, 1.7, GZ - GW],   label: "5 Star Craftsmanship",        tier: 3 },
+  { pos: [-2.15, 1.7, 5], lookAt: [-3.75, 1.7, 5],   label: "SIX Tune",                    tier: 2 },
+  { pos: [-0.35, 1.7, 8], lookAt: [1.25, 1.7, 8],     label: "KLARITY",                     tier: 2 },
+  { pos: [-1.25, 1.7, 14.5], lookAt: [-1.25, 1.9, 17],          label: "SIX",                         tier: 1 },
   // Memorial — at the heart of Gallery II (x≈-9.5). The wall frame (portal to
   // the tribute room) hangs on the north wall in the gap between Kinlo and
   // 5 Star Craftsmanship; the pendant vitrine stands at the wing's center,
@@ -255,75 +255,64 @@ interface ArtworkDef {
   noInteraction?: boolean;
 }
 
-// Gallery II (west wing, x=-19..0) — newer released work, walking west:
-// apps → websites → music → the SIX centerpiece on the west end wall.
-// North wall z=GZ+GW faces -z; south wall z=GZ-GW faces +z (its x=-3.5..-1.5
-// span is the AI Predictions Wing doorway, so south pieces stay west of it).
-// Wall frames are a fixed 3:2, so each uses a 3:2 crop of its project image
-// from /images/gallery/wall/ instead of being stretched.
+// ── Gallery layout (rebalanced Dec 2026): one theme per gallery, pieces
+// evenly spaced (the Main Gallery's north wall had frames 0.22m apart while
+// Gallery II held 5 pieces and Gallery III none).
+//   Main Gallery (x 0..19)               Websites & Apps     4 per wall, ~3.4m apart
+//   Gallery II   (x -19..0)              Brand & Design      3 per wall, ~4.5m apart
+//   Gallery III  (x -3.75..1.25, z 1..17) Audio & Characters  side walls + SIX on the end wall
+// Main/II north wall z=GZ+GW faces -z, south wall z=GZ-GW faces +z. Main's
+// south pieces start east of the Tech Vault doorway (x 3..5), Gallery II's
+// south pieces west of the Predictions doorway (x -3.5..-1.5).
+// Wall frames are a fixed 3:2, so those pieces use a 3:2 crop of their
+// project image from /images/gallery/wall/ instead of being stretched.
 const wallImage = (id: string, file: string): Project => ({
   ...getProject(id),
   image: `/images/gallery/wall/${file}`,
 });
+const NORTH: [number, number, number] = [0, Math.PI, 0];
+const SOUTH: [number, number, number] = [0, 0, 0];
+
+// Main Gallery — Websites & Apps
+export const MAIN_GALLERY_ARTWORKS: ArtworkDef[] = [
+  { position: [4, 1.9, GZ + GW], rotation: NORTH, width: 1.3, frame: "landscape", project: getProject("vision-minds") },
+  { position: [7.5, 1.9, GZ + GW], rotation: NORTH, width: 1.1, frame: "landscape", project: getProject("ryma") },
+  { position: [11, 1.9, GZ + GW], rotation: NORTH, width: 1.1, frame: "landscape", project: getProject("retrorack") },
+  { position: [14.5, 1.9, GZ + GW], rotation: NORTH, width: 1.0, frame: "landscape", project: getProject("bottor-assist") },
+  { position: [7, 1.9, GZ - GW], rotation: SOUTH, width: 1.2, frame: "landscape", project: wallImage("kinlo", "kinlo.jpg") },
+  { position: [10.25, 1.9, GZ - GW], rotation: SOUTH, width: 1.2, frame: "landscape", project: wallImage("five-star-craftsmanship", "five-star-craftsmanship.jpg") },
+  { position: [13.5, 1.9, GZ - GW], rotation: SOUTH, width: 1.2, frame: "landscape", project: wallImage("bottor-learning-foundation", "bottor-learning-foundation.jpg") },
+  { position: [16.75, 1.85, GZ - GW], rotation: SOUTH, width: 1.0, frame: "landscape", project: getProject("retrorack-extension") },
+];
+
+// Gallery II — Brand & Design
 const GALLERY_II_ARTWORKS: ArtworkDef[] = [
-  { position: [-5.5, 1.9, GZ + GW], rotation: [0, Math.PI, 0], width: 1.2, frame: "landscape",
-    project: wallImage("kinlo", "kinlo.jpg") },
-  { position: [-7.5, 1.9, GZ - GW], rotation: [0, 0, 0], width: 1.2, frame: "landscape",
-    project: wallImage("bottor-learning-foundation", "bottor-learning-foundation.jpg") },
-  { position: [-10, 1.9, GZ + GW], rotation: [0, Math.PI, 0], width: 1.2, frame: "landscape",
-    project: wallImage("five-star-craftsmanship", "five-star-craftsmanship.jpg") },
-  { position: [-12.5, 1.9, GZ - GW], rotation: [0, 0, 0], width: 1.2, frame: "landscape",
-    project: wallImage("six-tune", "six-tune.jpg") },
-  { position: [-15, 1.9, GZ + GW], rotation: [0, Math.PI, 0], width: 1.2, frame: "landscape",
-    project: wallImage("klarity", "klarity.jpg") },
-  // West end wall centerpiece — SIX, mirroring the book on the east end wall.
-  { position: [-19, 1.95, GZ], rotation: [0, Math.PI / 2, 0], width: 1.6, frame: "landscape",
-    project: wallImage("six", "six.jpg") },
+  { position: [-6.5, 1.95, GZ + GW], rotation: NORTH, width: 1.2, frame: "square", project: getProject("jb-tv") },
+  { position: [-11, 1.85, GZ + GW], rotation: NORTH, width: 0.9, frame: "square", project: getProject("lush-brows") },
+  { position: [-15.5, 1.9, GZ + GW], rotation: NORTH, width: 1.0, frame: "square", project: getProject("retrorack-logo") },
+  { position: [-6, 1.85, GZ - GW], rotation: SOUTH, width: 0.85, frame: "portrait", project: getProject("carlas-creation") },
+  { position: [-11, 1.9, GZ - GW], rotation: SOUTH, width: 1.0, frame: "square", project: getProject("by-any-means") },
+  { position: [-15.5, 1.9, GZ - GW], rotation: SOUTH, width: 1.1, frame: "landscape", project: getProject("ladi-luck-loyalty") },
+];
+
+// Gallery III — Audio & Characters (west wall x=-3.75 faces +x, east wall
+// x=1.25 faces -x, end wall z=17 faces -z)
+export const GALLERY_III_ARTWORKS: ArtworkDef[] = [
+  { position: [-3.75, 1.9, 5], rotation: [0, Math.PI / 2, 0], width: 1.2, frame: "landscape", project: wallImage("six-tune", "six-tune.jpg") },
+  { position: [1.25, 1.9, 8], rotation: [0, -Math.PI / 2, 0], width: 1.2, frame: "landscape", project: wallImage("klarity", "klarity.jpg") },
+  { position: [-3.75, 1.85, 11], rotation: [0, Math.PI / 2, 0], width: 0.85, frame: "portrait", project: getProject("wigglewoo-character") },
+  // End-wall centerpiece — SIX (was the west end of Gallery II)
+  { position: [-1.25, 1.95, 17], rotation: [0, Math.PI, 0], width: 1.6, frame: "landscape", project: wallImage("six", "six.jpg") },
 ];
 
 const ARTWORKS: ArtworkDef[] = [
+  ...MAIN_GALLERY_ARTWORKS,
   ...GALLERY_II_ARTWORKS,
+  ...GALLERY_III_ARTWORKS,
   // Entry — WiggleWoo. Category overridden to "Featured Exhibit" for the
   // opening plaque; every other field comes from the shared project data.
   { position: [0, 1.95, -1], rotation: [0, 0, 0], width: 1.7, frame: "landscape",
     project: { ...getProject("wigglewoo"), category: "Featured Exhibit" }},
-
-  // TOP WALL — open run of bare wall from x=0 (entry) to x=6 (Carla's
-  // Creation, first narrative piece below); nothing else occupies this span
-  // (Tech Vault's doorway is on the opposite/bottom wall at x=3..5). Centered
-  // in that gap for a prominent, balanced placement directly across from the
-  // Tech Vault doorway.
-  { position: [3, 1.9, GZ + GW], rotation: [0, Math.PI, 0], width: 1.3, frame: "landscape",
-    project: getProject("vision-minds") },
-
-  // Flagship — RYMA, placed next to Vision Minds in the same open run
-  // before Carla's Creation.
-  { position: [4.6, 1.9, GZ + GW], rotation: [0, Math.PI, 0], width: 1.1, frame: "landscape",
-    project: getProject("ryma") },
-
-  // TOP WALL — narrative order: Carla, Lush Brows, Extension, By Any Means, WiggleWoo Character
-  { position: [6, 1.85, GZ + GW], rotation: [0, Math.PI, 0], width: 0.85, frame: "portrait",
-    project: getProject("carlas-creation") },
-  { position: [8, 1.85, GZ + GW], rotation: [0, Math.PI, 0], width: 0.9, frame: "square",
-    project: getProject("lush-brows") },
-  { position: [10.5, 1.9, GZ + GW], rotation: [0, Math.PI, 0], width: 1.0, frame: "square",
-    project: getProject("retrorack-logo") },
-  { position: [12.5, 1.9, GZ + GW], rotation: [0, Math.PI, 0], width: 1.0, frame: "square",
-    project: getProject("by-any-means") },
-  { position: [15.5, 1.9, GZ + GW], rotation: [0, Math.PI, 0], width: 0.85, frame: "portrait",
-    project: getProject("wigglewoo-character") },
-
-  // BOTTOM WALL — JB TV, RetroRack, Bottor Assist, RetroRack Extension, Ladi Luck Loyalty
-  { position: [7, 1.95, GZ - GW], rotation: [0, 0, 0], width: 1.2, frame: "square",
-    project: getProject("jb-tv") },
-  { position: [9, 1.9, GZ - GW], rotation: [0, 0, 0], width: 1.1, frame: "landscape",
-    project: getProject("retrorack") },
-  { position: [11.5, 1.9, GZ - GW], rotation: [0, 0, 0], width: 1.0, frame: "landscape",
-    project: getProject("bottor-assist") },
-  { position: [14, 1.85, GZ - GW], rotation: [0, 0, 0], width: 1.0, frame: "landscape",
-    project: getProject("retrorack-extension") },
-  { position: [16.5, 1.9, GZ - GW], rotation: [0, 0, 0], width: 1.1, frame: "landscape",
-    project: getProject("ladi-luck-loyalty") },
 
   // === East end wall cluster: left image + book + portal (evenly spaced) ===
   // Wall spans z from -4 to +1 (width 5m, centered at z = GZ = -1.5).
@@ -1413,7 +1402,7 @@ export default function GalleryRoom({
       <mesh position={[(G3_X_MAX + 20) / 2, H / 2, GZ + GW]} rotation={[0, Math.PI, 0]}><planeGeometry args={[20 - G3_X_MAX, H]} /><meshStandardMaterial map={tile(wallTex, 20 - G3_X_MAX, H, "wall")} color={wc} /></mesh>
 
       {/* Gallery III — open wing north off the entrance (x=G3_X_MIN..G3_X_MAX) */}
-      <GalleryThree wallTex={wallTex} floorTex={floorTex} ceilingTex={ceilingTex} />
+      <GalleryThree wallTex={wallTex} floorTex={floorTex} ceilingTex={ceilingTex} artPositions={GALLERY_III_ARTWORKS.map((a) => a.position)} />
 
       {/* Baseboards + ceiling shadow line along every wall (3 draw calls) */}
       <WallTrim />
@@ -1478,8 +1467,7 @@ export default function GalleryRoom({
           />
         </group>
       ))}
-      {/* West end wall centerpiece light (mirrors the east end wall's) */}
-      <SpotLightWithTarget position={[-17, H - 0.2, GZ]} targetPosition={[-18.9, 1.5, GZ]} intensity={28} angle={0.45} penumbra={0.6} />
+      {/* (The west end wall's centerpiece, SIX, moved to Gallery III's end wall.) */}
 
       {/* Soft fill so the wing reads as part of the warm main gallery */}
       <PooledPointLight position={[-9.5, 2.2, GZ]} intensity={0.6} distance={20} color="#ffe8cc" />
@@ -1504,14 +1492,14 @@ export default function GalleryRoom({
       <SpotLightWithTarget position={[0, H - 0.2, 0.3]} targetPosition={[-EW + 0.2, 1.6, 0.8]} intensity={18} angle={0.6} penumbra={0.7} distance={8} castShadow={false} />
       <SpotLightWithTarget position={[0, H - 0.2, 0.3]} targetPosition={[EW - 0.2, 1.6, 0.8]} intensity={18} angle={0.6} penumbra={0.7} distance={8} castShadow={false} />
 
-      {/* Spotlights — gallery (slight random rotation for realism) */}
-      {[3, 5.5, 8, 10.5, 13, 15.5, 17.5].map((x, i) => (
+      {/* Spotlights — one per Main Gallery piece, aimed at its wall (slight
+          random rotation on the fixtures for realism) */}
+      {MAIN_GALLERY_ARTWORKS.map((art, i) => (
         <group key={`lg-${i}`}>
-          <mesh position={[x, H - 0.15, GZ]} rotation={[0, 0, (i % 3 - 1) * 0.04]}>
+          <mesh position={[art.position[0], H - 0.15, GZ]} rotation={[0, 0, (i % 3 - 1) * 0.04]}>
             <cylinderGeometry args={[0.04, 0.06, 0.1, 8]} /><meshStandardMaterial color="#333" metalness={0.8} roughness={0.3} />
           </mesh>
-          {/* Point light removed — spotlight provides sufficient illumination */}
-          <SpotLightWithTarget position={[x, H - 0.2, GZ]} targetPosition={[x, 1.5, i % 2 === 0 ? GZ + GW - 0.3 : GZ - GW + 0.3]} intensity={20} angle={0.65} penumbra={0.7} distance={10} castShadow={false} />
+          <SpotLightWithTarget position={[art.position[0], H - 0.2, GZ]} targetPosition={[art.position[0], 1.5, art.position[2] > GZ ? GZ + GW - 0.3 : GZ - GW + 0.3]} intensity={20} angle={0.65} penumbra={0.7} distance={10} castShadow={false} />
         </group>
       ))}
       <SpotLightWithTarget position={[17, H - 0.2, GZ]} targetPosition={[18.9, 1.5, GZ]} intensity={28} angle={0.45} penumbra={0.6} />
