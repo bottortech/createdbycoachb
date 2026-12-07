@@ -291,18 +291,26 @@ export default function WallArtwork({
           <boxGeometry args={[plaqueW + 0.018, plaqueH + 0.018, 0.003]} />
           <meshStandardMaterial color="#b89248" metalness={0.85} roughness={0.3} />
         </mesh>
-        {/* Cream label face — a little self-lit so it reads in dim corners */}
+        {/* Dark walnut label face with gold lettering — the same look as the
+            wing signs (a cream face read as white in the gallery light). */}
         <mesh position={[0, 0, 0.0435]}>
           <planeGeometry args={[plaqueW, plaqueH]} />
-          <meshStandardMaterial color="#f1e7cf" emissive="#f1e7cf" emissiveIntensity={0.3} roughness={0.9} />
+          <meshStandardMaterial color="#24180d" roughness={0.7} />
         </mesh>
+        {/* Thin gold inner line, like the signs' double border */}
+        {[1, -1].map((sy) => (
+          <mesh key={sy} position={[0, sy * (plaqueH / 2 - 0.018), 0.0438]}>
+            <planeGeometry args={[plaqueW - 0.036, 0.004]} />
+            <meshBasicMaterial color="#c9a84c" toneMapped={false} />
+          </mesh>
+        ))}
         {/* Title — outline in the same color thickens the strokes */}
         <Text
           position={[0, 0.045, 0.045]}
           fontSize={plaqueTitleSize}
-          color="#120c05"
-          outlineWidth={plaqueTitleSize * 0.045}
-          outlineColor="#120c05"
+          color="#e6c25e"
+          outlineWidth={plaqueTitleSize * 0.03}
+          outlineColor="#e6c25e"
           anchorX="center"
           anchorY="middle"
           maxWidth={plaqueW - 0.06}
@@ -314,9 +322,7 @@ export default function WallArtwork({
         <Text
           position={[0, -0.075, 0.045]}
           fontSize={0.042}
-          color="#5a4423"
-          outlineWidth={0.0015}
-          outlineColor="#5a4423"
+          color="#cbb07a"
           anchorX="center"
           anchorY="middle"
           maxWidth={plaqueW - 0.06}

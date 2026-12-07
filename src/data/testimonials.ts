@@ -37,4 +37,12 @@ export const TESTIMONIALS: Testimonial[] = [
     name: 'Joseph "SilkE dot" Wilke',
     title: "CEO, Vision Minds Entertainment",
   },
+  {
+    // 5-star Google review, Dec 2026.
+    id: "cory-wiggins-five-star",
+    quote:
+      "Byron is such a kind gentleman. He got my website running without bugs at a very affordable rate. I will be back for another website for my other companies.",
+    name: "Cory Wiggins",
+    title: "5 Star Craftsmanship",
+  },
 ];

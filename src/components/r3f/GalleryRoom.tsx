@@ -382,7 +382,7 @@ function ProjectorDisplay() {
       flashingIn.current = true;
       setTimeout(() => {
         flashingIn.current = false;
-        setSlide((s) => (s + 1) % 5);
+        setSlide((s) => (s + 1) % 6);
       }, 80);
     };
     const id = setInterval(tick, 6000);
@@ -578,9 +578,26 @@ function ProjectorDisplay() {
           </Text>
         </group>
 
+        {/* ── Slide 5: Cory Wiggins / 5 Star Craftsmanship ─────── */}
+        <group visible={slide === 5}>
+          <Text position={[-SW / 2 + 0.14, SH / 2 - 0.1, 0.005]} fontSize={0.048} color="#7a5acc" letterSpacing={0.35} anchorX="left" anchorY="middle">
+            05 / CORY WIGGINS
+          </Text>
+          <Text position={[0, 0.08, 0.005]} fontSize={0.07} color="#dae1f8" maxWidth={SW - 0.18} textAlign="left" anchorX="center" anchorY="middle" lineHeight={1.55}>
+            {`"Byron is such a kind gentleman. He got my website running without bugs at a very affordable rate. I will be back for another website for my other companies."`}
+          </Text>
+          <mesh position={[0, -(SH / 2 - 0.24), 0.004]}>
+            <planeGeometry args={[SW - 0.2, 0.002]} />
+            <meshBasicMaterial color="#5a4acc" transparent opacity={0.5} />
+          </mesh>
+          <Text position={[0, -(SH / 2 - 0.1), 0.005]} fontSize={0.068} color="#c8c2ff" anchorX="center" anchorY="middle">
+            Cory Wiggins  ·  5 Star Craftsmanship
+          </Text>
+        </group>
+
         {/* Slide dot indicators */}
-        {[0, 1, 2, 3, 4].map((i) => (
-          <mesh key={i} position={[(i - 2) * 0.09, -(SH / 2 + 0.065), 0.004]}>
+        {[0, 1, 2, 3, 4, 5].map((i) => (
+          <mesh key={i} position={[(i - 2.5) * 0.09, -(SH / 2 + 0.065), 0.004]}>
             <circleGeometry args={[0.013, 12]} />
             <meshBasicMaterial color={slide === i ? "#c8c2ff" : "#2e2e50"} transparent opacity={slide === i ? 0.9 : 0.5} />
           </mesh>
