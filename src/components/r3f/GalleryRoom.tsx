@@ -210,6 +210,9 @@ const LAST = STOPS.length - 1;
 // matches GalleryScene's characterSpawn exactly (pz - 1.9) so every route
 // into this stop lands at the identical, already-confirmed-good position.
 const ENTRANCE_SAFE_Z = STOPS[0].pos[2] - 1.9;
+// ...applied only right at the entrance: Gallery III (z 1..17) also has
+// stops with |x| < 1 (KLARITY), which were being pulled back to it.
+const ENTRANCE_CLAMP_MAX_Z = STOPS[0].pos[2] + 0.5;
 // Auto-tour ends at Services; anything after is only reachable via manual
 // navigation (scroll past Services, or the map).
 export const TOUR_LAST = STOPS.findIndex((s) => s.label === "Services");
@@ -835,6 +838,9 @@ interface GalleryRoomProps {
    * gallery stops. Target idx is used to sync smoothProgress when the lerp
    * finishes, so the STOPS path resumes cleanly at the new stop. */
   directSnap?: { pos: [number, number, number]; lookAt: [number, number, number]; targetIdx: number } | null;
+  /** Same move, updated synchronously by the caller — read every frame so a
+   *  new move applies before React re-renders (see GalleryScene). */
+  directSnapRef?: React.RefObject<{ pos: [number, number, number]; lookAt: [number, number, number]; targetIdx: number } | null>;
   onDirectSnapDone?: () => void;
   onPortalProximityChange?: (ready: boolean) => void;
   freeLook?: boolean;
@@ -908,7 +914,8 @@ export default function GalleryRoom({
   onPortalEnter,
   portalActive = false,
   portalOverride = null,
-  directSnap = null,
+  directSnap: directSnapProp = null,
+  directSnapRef,
   onDirectSnapDone,
   onPortalProximityChange,
   freeLook = false,
@@ -963,7 +970,7 @@ export default function GalleryRoom({
   const directInitialized = useRef(false);
   // Walkable route for the current directSnap (see navPath.ts): polyline
   // from where the move started, cumulative lengths, distance walked so far.
-  const pathFor = useRef<typeof directSnap>(null);
+  const pathFor = useRef<typeof directSnapProp>(null);
   const pathPts = useRef<XZ[]>([]);
   const pathCum = useRef<number[]>([]);
   const pathDist = useRef(0);
@@ -980,7 +987,7 @@ export default function GalleryRoom({
   // handleDirectSnapDone's waypoint chain does), that drains multiple
   // waypoints in a single burst before React ever paints an intermediate
   // frame. Firing at most once per distinct directSnap object closes that.
-  const directSnapFiredFor = useRef<typeof directSnap>(null);
+  const directSnapFiredFor = useRef<typeof directSnapProp>(null);
 
   // Portal proximity — computed each frame, reported up when it crosses the threshold
   const portalPaintingVec = useRef(new THREE.Vector3(...PORTAL_PAINTING_POS));
@@ -1083,6 +1090,7 @@ export default function GalleryRoom({
   }, [freeLook]);
 
   useFrame(({ clock }, delta) => {
+    const directSnap = directSnapRef ? directSnapRef.current : directSnapProp;
     const snapping = snappingRef?.current ?? false;
     // Portal proximity + "Press E" hint — evaluated every frame regardless of
     // cameraDisabled. While freely walking (the default mode now that the
@@ -1211,7 +1219,7 @@ export default function GalleryRoom({
       // path got it there. Matches characterSpawn's exact z (GalleryScene.tsx)
       // so every route to this stop lands at the same, already-confirmed-good
       // position instead of each path independently approximating "far enough."
-      if (navTarget && Math.abs(_v3a.x) < 1 && _v3a.z > ENTRANCE_SAFE_Z) {
+      if (navTarget && Math.abs(_v3a.x) < 1 && _v3a.z > ENTRANCE_SAFE_Z && _v3a.z < ENTRANCE_CLAMP_MAX_Z) {
         _v3a.z = ENTRANCE_SAFE_Z;
       }
       // Walk a route around every wall and object instead of a straight
@@ -1331,7 +1339,7 @@ export default function GalleryRoom({
     // framing is affected. Matches GalleryScene's characterSpawn exactly, so
     // every route to this stop (initial spawn, this path, the direct-snap
     // path above) lands at the identical, already-confirmed-good position.
-    if (navTarget && Math.abs(camPos.current.x) < 1 && camPos.current.z > ENTRANCE_SAFE_Z) {
+    if (navTarget && Math.abs(camPos.current.x) < 1 && camPos.current.z > ENTRANCE_SAFE_Z && camPos.current.z < ENTRANCE_CLAMP_MAX_Z) {
       camPos.current.z = ENTRANCE_SAFE_Z;
     }
 

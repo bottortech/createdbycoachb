@@ -119,11 +119,12 @@ const HIDDEN_LETTERS: ReadonlyArray<HiddenLetterPlacement> = [
   // D — front face of the goat statue's marble pedestal.
   // Visible at Stop 7 where the camera looks down at the goat.
   { char: "D", position: [10, 0.3, -0.95], size: 0.11 },
-  // E — on the top wall below the WiggleWoo Character piece.
-  // Visible at Stop 12 where the camera looks north at the artwork.
-  { char: "E", position: [15.5, 0.8, 0.99], rotation: [0, Math.PI, 0], size: 0.13 },
-  // V — on the bottom wall below the JB TV piece.
-  // Visible at Stop 4 where the camera looks south at the artwork.
+  // E — north wall, centered under the Bottor Assist plaque (x=14.5).
+  // Visible at the Bottor Assist stop, which looks north at the artwork.
+  // (Was x=15.5 from the old layout — off to the side of the piece.)
+  { char: "E", position: [14.5, 0.8, 0.99], rotation: [0, Math.PI, 0], size: 0.13 },
+  // V — south wall, centered under the Kinlo plaque (x=7).
+  // Visible at the Kinlo stop, which looks south at the artwork.
   { char: "V", position: [7.0, 0.8, -3.99], size: 0.13 },
   // 7 — laid flat on the floor in front of the Service pedestal row.
   // Visible at Stop 14 where the camera is elevated (y=2.8) and tilts down
@@ -219,11 +220,19 @@ export default function GalleryScene() {
   const [mazeCodeCopied, setMazeCodeCopied] = useState(false);
   const mazeHintTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const mazePeeking = useRef(false);
-  const [directSnap, setDirectSnap] = useState<{
-    pos: [number, number, number];
-    lookAt: [number, number, number];
-    targetIdx: number;
-  } | null>(null);
+  type DirectSnap = { pos: [number, number, number]; lookAt: [number, number, number]; targetIdx: number } | null;
+  const [directSnap, setDirectSnapState] = useState<DirectSnap>(null);
+  // GalleryRoom reads the move from this ref every frame, so a new move takes
+  // effect on the very next frame. Before, targetRef changed immediately but
+  // the move only arrived after React re-rendered; in those frames GalleryRoom
+  // slid (or jumped) the camera along the STOPS list toward the new stop's
+  // index, so the walk then started from some unrelated spot — the tour looked
+  // like it restarted from a fixed point each time.
+  const directSnapRef = useRef<DirectSnap>(null);
+  const setDirectSnap = useCallback((v: DirectSnap) => {
+    directSnapRef.current = v;
+    setDirectSnapState(v);
+  }, []);
   // Guided tour pauses at the Tech Vault doorway so the user can choose whether
   // to enter the vault and tour each glass display, or skip straight to the
   // next gallery piece.
@@ -600,10 +609,6 @@ export default function GalleryScene() {
   // Shared navigation — the single "move to stop N" used by map clicks,
   // vault clicks and the guided tour; none has its own movement path. Mode
   // changes are the caller's job.
-  const directSnapRef = useRef(directSnap);
-  useEffect(() => {
-    directSnapRef.current = directSnap;
-  }, [directSnap]);
   const navigateToStop = useCallback((destIdx: number) => {
     const currentIdx = Math.round(targetRef.current);
     // Already there, or already mid-transition heading there — do nothing.
@@ -623,7 +628,7 @@ export default function GalleryScene() {
     updateTarget(destIdx);
     snapRef.current = false;
     setDirectSnap({ pos: dest.pos, lookAt: dest.lookAt, targetIdx: destIdx });
-  }, [updateTarget]);
+  }, [updateTarget, setDirectSnap]);
 
   // The guided tour effect below calls navigation through this ref. If it
   // depended on navigateToStop directly, every move would re-run the effect,
@@ -705,7 +710,8 @@ export default function GalleryScene() {
   // through an obstacle, which is the whole point of routing) without
   // needing to wait for a smooth chase to catch up first.
   const handleDirectSnapDone = useCallback(() => {
-    if (directSnap) snapCharacterTo(directSnap.targetIdx);
+    const done = directSnapRef.current;
+    if (done) snapCharacterTo(done.targetIdx);
     if (pendingWaypoints.current.length > 0) {
       const nextIdx = pendingWaypoints.current.shift()!;
       const next = STOPS[nextIdx];
@@ -714,7 +720,7 @@ export default function GalleryScene() {
     }
     setDirectSnap(null);
     consumeSettleHandler();
-  }, [consumeSettleHandler, directSnap, snapCharacterTo]);
+  }, [consumeSettleHandler, setDirectSnap, snapCharacterTo]);
 
   useEffect(() => {
     const guidedActive = entered && autoTour && !anyOverlayOpen && !portalActive;
@@ -793,7 +799,7 @@ export default function GalleryScene() {
     setMode("manual");
     setDirectSnap(null);
     navigateToStop(mainGalleryStopIdx);
-  }, [navigateToStop, mainGalleryStopIdx]);
+  }, [navigateToStop, mainGalleryStopIdx, setDirectSnap]);
 
   // AI Predictions Wing state — mirrors insideVault/TechVaultMap above.
   // Individual predictions never get their own STOPS entry (that clutters
@@ -818,7 +824,7 @@ export default function GalleryScene() {
     setMode("manual");
     setDirectSnap(null);
     navigateToStop(mainGalleryStopIdx);
-  }, [navigateToStop, mainGalleryStopIdx]);
+  }, [navigateToStop, mainGalleryStopIdx, setDirectSnap]);
 
   const toggleMusic = useCallback(() => {
     if (!audioRef.current) return;
@@ -877,7 +883,7 @@ export default function GalleryScene() {
       startMaze();
       setTimeout(() => setMazeFade(false), 120);
     }, 380);
-  }, [maze, portalStage, startMaze]);
+  }, [maze, portalStage, startMaze, setDirectSnap]);
 
   const leaveMaze = useCallback(() => {
     if (mazeHintTimer.current) clearTimeout(mazeHintTimer.current);
@@ -1317,6 +1323,7 @@ export default function GalleryScene() {
             portalActive={portalActive}
             portalOverride={portalOverride}
             directSnap={directSnap}
+            directSnapRef={directSnapRef}
             onDirectSnapDone={handleDirectSnapDone}
             onPortalProximityChange={setPortalReady}
             freeLook={portalStage === "inside"}
