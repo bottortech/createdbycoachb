@@ -86,12 +86,14 @@ export default function GalleryPage() {
         <div className="fixed bottom-4 right-4 z-150">
           <Link
             href="/"
+            aria-label="Standard view"
             className="flex items-center gap-1.5 rounded-full border border-white/8 bg-black/60 px-3 py-1.5 text-[9px] font-medium uppercase tracking-[0.2em] text-gallery-muted backdrop-blur-sm transition-all hover:border-white/20 hover:text-gallery-white"
           >
             <svg className="h-2.5 w-2.5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
             </svg>
-            Standard View
+            {/* Icon only on phones, to keep the bottom of the 3D view clear */}
+            <span className="hidden sm:inline">Standard View</span>
           </Link>
         </div>
       )}

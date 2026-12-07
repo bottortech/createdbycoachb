@@ -27,6 +27,7 @@ import SpotLightWithTarget from "./SpotLightWithTarget";
 import DoorwayCulled from "./DoorwayCulled";
 import GalleryThree, { G3_X_MIN, G3_X_MAX } from "./GalleryThree";
 import WallTrim, { CeilingBeams } from "./WallTrim";
+import SafeLoad from "./SafeLoad";
 import { Doorway, GrandOpening, HangingSign, PolishedFloorMaterial } from "./Architecture";
 import HiddenLetter from "./HiddenLetter";
 import { DiamondPedestal, EnvelopePedestal, PhonePedestal, ConnectPedestal } from  "./ServicePedestal";
@@ -1424,9 +1425,9 @@ export default function GalleryRoom({
       <Doorway x0={-3.5} x1={-1.5} z={GZ - GW} wallTex={wallTex} />
       <Doorway x0={3} x1={5} z={GZ - GW} wallTex={wallTex} />
       <GrandOpening x0={G3_X_MIN} x1={G3_X_MAX} z={GZ + GW} />
-      <HangingSign src="/images/signs/gallery-iii.png" position={[(G3_X_MIN + G3_X_MAX) / 2, 2.98, GZ + GW]} rotationY={Math.PI} width={1.5} />
-      <HangingSign src="/images/signs/gallery-ii.png" position={[-4.6, 3.05, GZ]} rotationY={Math.PI / 2} width={1.5} />
-      <HangingSign src="/images/signs/main-gallery.png" position={[2.4, 3.05, GZ]} rotationY={-Math.PI / 2} width={1.5} />
+      <SafeLoad label="sign gallery-iii"><HangingSign src="/images/signs/gallery-iii.png" position={[(G3_X_MIN + G3_X_MAX) / 2, 2.98, GZ + GW]} rotationY={Math.PI} width={1.5} /></SafeLoad>
+      <SafeLoad label="sign gallery-ii"><HangingSign src="/images/signs/gallery-ii.png" position={[-4.6, 3.05, GZ]} rotationY={Math.PI / 2} width={1.5} /></SafeLoad>
+      <SafeLoad label="sign main-gallery"><HangingSign src="/images/signs/main-gallery.png" position={[2.4, 3.05, GZ]} rotationY={-Math.PI / 2} width={1.5} /></SafeLoad>
 
       {/* ── Gallery II — west wing, x=-19..0, same corridor as Main Gallery ────────
           North wall z=+1, South wall z=-4, runs in -X direction from entry.
@@ -1517,13 +1518,13 @@ export default function GalleryRoom({
       {/* Point light removed — end wall spotlight sufficient */}
 
       {/* Goat statue — centered in the middle of the gallery corridor */}
-      <GoatStatue position={[10, 0, GZ]} onClick={() => onOpenPanel?.("studio")} />
+      <SafeLoad label="goat statue"><GoatStatue position={[10, 0, GZ]} onClick={() => onOpenPanel?.("studio")} /></SafeLoad>
 
       {/* Service pedestals — row across end of gallery */}
-      <ConnectPedestal position={[17.5, 0, GZ + 1.2]} onClick={() => onOpenPanel?.("connect")} />
-      <DiamondPedestal position={[17.5, 0, GZ + 0.4]} onClick={() => onOpenPanel?.("enterprise")} />
-      <EnvelopePedestal position={[17.5, 0, GZ - 0.4]} onClick={() => onOpenPanel?.("commission")} />
-      <PhonePedestal position={[17.5, 0, GZ - 1.2]} onClick={() => onOpenPanel?.("appointments")} />
+      <SafeLoad label="connect pedestal"><ConnectPedestal position={[17.5, 0, GZ + 1.2]} onClick={() => onOpenPanel?.("connect")} /></SafeLoad>
+      <SafeLoad label="enterprise pedestal"><DiamondPedestal position={[17.5, 0, GZ + 0.4]} onClick={() => onOpenPanel?.("enterprise")} /></SafeLoad>
+      <SafeLoad label="commission pedestal"><EnvelopePedestal position={[17.5, 0, GZ - 0.4]} onClick={() => onOpenPanel?.("commission")} /></SafeLoad>
+      <SafeLoad label="appointments pedestal"><PhonePedestal position={[17.5, 0, GZ - 1.2]} onClick={() => onOpenPanel?.("appointments")} /></SafeLoad>
 
 
       {/* Projector + testimonial screen — right gallery wall, x=3 */}
@@ -1533,8 +1534,8 @@ export default function GalleryRoom({
       {ARTWORKS.map((art) => {
         const isFocused = !cameraDisabled && focusedLabel === art.project.title;
         return (
+          <SafeLoad key={art.project.title} label={`artwork ${art.project.title}`}>
           <WallArtwork
-            key={art.project.title}
             position={art.position}
             rotation={art.rotation}
             width={art.width}
@@ -1552,6 +1553,7 @@ export default function GalleryRoom({
             noLight={art.noLight}
             characterStateRef={characterStateRef}
           />
+          </SafeLoad>
         );
       })}
 
@@ -1573,6 +1575,7 @@ export default function GalleryRoom({
 
       {/* Hidden rooms — only the portal that was activated mounts its room. */}
       {portalActive && activePortal === "music" && (
+        <SafeLoad label="music room">
         <MusicRoom
           onOpenPanel={onOpenPanel}
           powerOn={musicRoomPower}
@@ -1616,11 +1619,13 @@ export default function GalleryRoom({
             if (album) onSelectProject(album);
           }}
         />
+        </SafeLoad>
       )}
       {portalActive && activePortal === "study" && (
-        <FoundersStudy onHireMe={onHireMe} highlightedBookIdx={studyHighlightedBookIdx} />
+        <SafeLoad label="founder's study"><FoundersStudy onHireMe={onHireMe} highlightedBookIdx={studyHighlightedBookIdx} /></SafeLoad>
       )}
       {portalActive && activePortal === "tribute" && (
+        <SafeLoad label="tribute room">
         <TributeRoom
           onPhotoClick={() =>
             onSelectProject({
@@ -1634,6 +1639,7 @@ export default function GalleryRoom({
           }
           onBenchClick={onTributeBenchClick}
         />
+        </SafeLoad>
       )}
 
 
@@ -1643,7 +1649,7 @@ export default function GalleryRoom({
           entrance visitors walk in from. Clicking it enters the tribute room,
           same as the memorial frame. Scripted moves route around it
           (navPath), and its collider blocks free walking. */}
-      <TributeMedallion position={[-9.5, 0, GZ]} rotationY={Math.PI / 2} scale={1.4} onClick={onTributePortalClick} />
+      <SafeLoad label="memorial pendant"><TributeMedallion position={[-9.5, 0, GZ]} rotationY={Math.PI / 2} scale={1.4} onClick={onTributePortalClick} /></SafeLoad>
       <SpotLightWithTarget position={[-9.5, H - 0.2, GZ + 0.6]} targetPosition={[-9.5, 1.55, GZ]} intensity={22} angle={0.3} penumbra={0.7} distance={6} color="#ffe2b8" />
 
       {/* "Press E" hint — anchored in 3D space just above and slightly
@@ -1677,13 +1683,13 @@ export default function GalleryRoom({
       {/* Tech Vault — dedicated alcove branching off the top wall at x=3..4.
           Hidden whenever its doorway (x=3..5 on the z=-4 wall) is out of view. */}
       <DoorwayCulled room={{ min: [0.5, 0, -11], max: [7.5, 3.6, -4] }} doorway={{ min: [3, 0, -4.2], max: [5, 3.6, -3.8] }}>
-        <TechVault />
+        <SafeLoad label="tech vault"><TechVault /></SafeLoad>
       </DoorwayCulled>
       <VaultPulse />
 
       {/* AI Predictions Wing — south alcove at x=-5..0, z=-9..-4, doorway at x=-3.5..-1.5 */}
       <DoorwayCulled room={{ min: [-5, 0, -9], max: [0, 3.6, -4] }} doorway={{ min: [-3.5, 0, -4.2], max: [-1.5, 3.6, -3.8] }}>
-        <PredictionsWing onSelectPrediction={onSelectPrediction ?? (() => {})} />
+        <SafeLoad label="predictions wing"><PredictionsWing onSelectPrediction={onSelectPrediction ?? (() => {})} /></SafeLoad>
       </DoorwayCulled>
 
     </>

@@ -3,7 +3,7 @@
 import { Canvas } from "@react-three/fiber";
 import { useProgress, PerformanceMonitor } from "@react-three/drei";
 import * as THREE from "three";
-import { Suspense, useState, useEffect, useCallback, useRef, useMemo } from "react";
+import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import GalleryRoom, { STOPS, TOUR_LAST, PORTAL_STOP, VAULT_CASE_START, GALLERY_II_ART_START, GALLERY_II_ART_COUNT, MUSIC_ROOM_CAMERA } from "./GalleryRoom";
 import { BOOKING_PAYMENT_URL, LINKEDIN_URL, GITHUB_URL, ENTERPRISE_PDF_URL } from "@/lib/links";
@@ -35,6 +35,7 @@ import MobileControls from "./MobileControls";
 import FPSMeter from "./FPSMeter";
 import { LightPool, lightPoolStats } from "./LightPool";
 import MazeRoom from "./MazeRoom";
+import SafeLoad from "./SafeLoad";
 import { generateMaze, solveMaze, cellAt, type Maze } from "@/lib/maze";
 import { nearestWalkable } from "@/lib/navPath";
 
@@ -200,6 +201,16 @@ export default function GalleryScene() {
   const [mazeHintReadyAt, setMazeHintReadyAt] = useState(0);
   const [mazePeeksLeft, setMazePeeksLeft] = useState(MAZE_PEEKS);
   const [mazeFade, setMazeFade] = useState(false);
+  // Phones: the scavenger-hunt code panel collapses to a small chip (it
+  // covered artwork in the top-right); tap to expand, folds back after 4s.
+  const [codeOpen, setCodeOpen] = useState(false);
+  useEffect(() => {
+    if (!codeOpen) return;
+    const t = setTimeout(() => setCodeOpen(false), 4000);
+    return () => clearTimeout(t);
+  }, [codeOpen]);
+  // Set when the gallery room itself (walls, floors) failed to load.
+  const [sceneLoadError, setSceneLoadError] = useState(false);
   const [mazeCodeCopied, setMazeCodeCopied] = useState(false);
   const mazeHintTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const mazePeeking = useRef(false);
@@ -1308,7 +1319,7 @@ export default function GalleryScene() {
           pointSlots={LIGHT_SLOTS[quality].point}
           shadowsEnabled={quality === "high"}
         >
-        <Suspense fallback={null}>
+        <SafeLoad label="gallery room" onError={() => setSceneLoadError(true)}>
           <GalleryRoom
             quality={quality}
             onSelectProject={setSelectedProject}
@@ -1346,13 +1357,13 @@ export default function GalleryScene() {
             onSelectPrediction={handleSelectPrediction}
             characterStateRef={characterStateRef}
           />
-        </Suspense>
+        </SafeLoad>
         {maze && (
-          <MazeRoom maze={maze} hintPath={mazeHint} characterStateRef={characterStateRef} onReachGoal={handleMazeGoal} />
+          <SafeLoad label="maze"><MazeRoom maze={maze} hintPath={mazeHint} characterStateRef={characterStateRef} onReachGoal={handleMazeGoal} /></SafeLoad>
         )}
         </LightPool>
 
-        <Suspense fallback={null}>
+        <SafeLoad label="character">
           <CharacterController
             active={showCharacter}
             controlMode={characterControlMode}
@@ -1364,7 +1375,7 @@ export default function GalleryScene() {
             resetTo={RESET_VIEW_SPAWN}
             snapTargetRef={snapTargetRef}
           />
-        </Suspense>
+        </SafeLoad>
         <ThirdPersonCamera
           active={showCharacter}
           characterState={characterStateRef}
@@ -1450,6 +1461,14 @@ export default function GalleryScene() {
         </>
       )}
       <div className={`pointer-events-none fixed inset-0 z-[170] bg-black transition-opacity duration-300 ${mazeFade ? "opacity-100" : "opacity-0"}`} />
+      {sceneLoadError && (
+        <div className="fixed inset-x-0 top-24 z-[180] mx-auto flex w-fit max-w-[92vw] items-center gap-3 rounded-full border border-gallery-accent/40 bg-black/85 px-5 py-2.5 text-sm text-white/85">
+          <span>Part of the gallery didn&apos;t load — your connection may have dropped.</span>
+          <button onClick={() => window.location.reload()} className="rounded-full bg-gallery-accent px-3 py-1 text-xs font-semibold uppercase tracking-wider text-gallery-black">
+            Reload
+          </button>
+        </div>
+      )}
 
       {/* Dev-only diagnostics — gated on NODE_ENV so it's never in the production
           build real visitors get, but stays available locally via `npm run dev`.
@@ -1671,9 +1690,13 @@ export default function GalleryScene() {
       {AUTO_TOUR_ENABLED && entered && mode === "manual" && !anyOverlayOpen && !portalActive && (
         <button
           onClick={() => setMode("guided")}
-          className="fixed bottom-12 left-1/2 z-20 -translate-x-1/2 rounded-full border border-gallery-accent/30 bg-black/60 px-4 py-2 text-[10px] font-medium uppercase tracking-wider text-gallery-accent backdrop-blur-sm transition-all hover:bg-gallery-accent hover:text-gallery-black"
+          className={`fixed z-20 rounded-full border border-gallery-accent/30 bg-black/60 font-medium uppercase tracking-wider text-gallery-accent backdrop-blur-sm transition-all hover:bg-gallery-accent hover:text-gallery-black ${
+            // Phones: bottom-right, clear of the joystick and the middle of
+            // the screen (it sat right over the character and the art).
+            isMobile ? "bottom-16 right-3 px-3 py-1.5 text-[9px]" : "bottom-12 left-1/2 -translate-x-1/2 px-4 py-2 text-[10px]"
+          }`}
         >
-          Start Auto Tour
+          {isMobile ? "Auto Tour" : "Start Auto Tour"}
         </button>
       )}
 
@@ -1964,8 +1987,25 @@ export default function GalleryScene() {
           Shows fixed scaffolding (dash and double-zero) plus blanks for the
           4 findable characters. Hidden once the study is unlocked. */}
       <AnimatePresence>
-        {entered && !studyUnlocked && !portalActive && (
+        {entered && !studyUnlocked && !portalActive && isMobile && !codeOpen && (
+          <motion.button
+            key="code-chip"
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.25 }}
+            onClick={() => setCodeOpen(true)}
+            aria-label={`Scavenger hunt code: ${foundLetters.length} of ${STUDY_REQUIRED_LETTERS.length} letters found. Tap to show.`}
+            className="fixed top-14 right-3 z-20 flex items-center gap-1.5 rounded-full border border-gallery-accent/30 bg-[#0c0a08]/85 px-2.5 py-1 font-mono text-[11px] tracking-[0.12em] text-gallery-accent backdrop-blur-md"
+          >
+            <span className="text-[8px] uppercase tracking-[0.25em] text-gallery-muted/80">Code</span>
+            {foundLetters.length}/{STUDY_REQUIRED_LETTERS.length}
+          </motion.button>
+        )}
+        {entered && !studyUnlocked && !portalActive && (!isMobile || codeOpen) && (
           <motion.div
+            key="code-panel"
+            onClick={() => isMobile && setCodeOpen(false)}
             initial={{ opacity: 0, y: -8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
