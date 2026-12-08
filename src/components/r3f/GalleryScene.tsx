@@ -6,7 +6,7 @@ import * as THREE from "three";
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import GalleryRoom, { STOPS, PORTAL_STOP, VAULT_CASE_START, MUSIC_ROOM_CAMERA } from "./GalleryRoom";
-import { BOOKING_PAYMENT_URL, LINKEDIN_URL, GITHUB_URL, ENTERPRISE_PDF_URL } from "@/lib/links";
+import { BOOKING_PAYMENT_URL, FREE_CONSULTATION_URL, LINKEDIN_URL, GITHUB_URL, ENTERPRISE_PDF_URL } from "@/lib/links";
 import { ENTERPRISE_DESCRIPTION, ENTERPRISE_SERVICES } from "@/data/enterprise";
 import ContactForm from "../ContactForm";
 import { STUDY_ROOM_CAMERA, STUDY_PIECES, STUDY_DEFAULT_PIECE_IDX, STUDY_BOOK_TITLES } from "./FoundersStudy";
@@ -1199,23 +1199,30 @@ export default function GalleryScene() {
     return () => clearTimeout(t);
   }, [entered, handleEnter]);
 
-  // Arrow keys: jump to next/prev stop (with press-and-hold repeat)
+  // Next/previous tour stop, walked along the same planned route as the auto
+  // tour and map (the arrow keys used to slide straight between stops,
+  // through walls, furniture and the guard). From somewhere off the tour,
+  // e.g. a side room, the first step goes to the nearest tour stop.
+  const stepTour = useCallback((dir: 1 | -1) => {
+    setAutoTour(false);
+    const n = GUIDED_SEQUENCE.length;
+    const at = GUIDED_SEQUENCE.indexOf(Math.round(targetRef.current));
+    if (at >= 0) {
+      navigateToStop(GUIDED_SEQUENCE[(at + dir + n) % n]);
+      return;
+    }
+    const { x, z } = characterStateRef.current.position;
+    const distTo = (i: number) => Math.hypot(STOPS[i].pos[0] - x, STOPS[i].pos[2] - z);
+    navigateToStop(GUIDED_SEQUENCE.reduce((a, b) => (distTo(b) < distTo(a) ? b : a)));
+  }, [GUIDED_SEQUENCE, navigateToStop, setAutoTour]);
+
+  // Arrow keys: walk to the next/prev tour stop (hold to skip further along)
   useEffect(() => {
     let holdInterval: ReturnType<typeof setInterval> | null = null;
     const clearHold = () => { if (holdInterval) { clearInterval(holdInterval); holdInterval = null; } };
 
-    const doNext = () => {
-      setAutoTour(false);
-      const current = Math.floor(targetRef.current);
-      updateTarget(current >= LAST ? 0 : current + 1);
-      snapRef.current = true;
-    };
-    const doPrev = () => {
-      setAutoTour(false);
-      const current = Math.ceil(targetRef.current);
-      updateTarget(current <= 0 ? LAST : current - 1);
-      snapRef.current = true;
-    };
+    const doNext = () => stepTour(1);
+    const doPrev = () => stepTour(-1);
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (!entered || e.repeat) return;
@@ -1233,7 +1240,8 @@ export default function GalleryScene() {
         enterMaze();
         return;
       }
-      if (anyOverlayOpen || portalActive) return;
+      // (A walk started inside the maze would end the maze.)
+      if (anyOverlayOpen || portalActive || maze) return;
       if (e.key === "ArrowRight" || e.key === "ArrowDown") {
         e.preventDefault(); doNext();
         clearHold();
@@ -1251,24 +1259,11 @@ export default function GalleryScene() {
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("keyup", onKeyUp);
     return () => { window.removeEventListener("keydown", onKeyDown); window.removeEventListener("keyup", onKeyUp); clearHold(); };
-  }, [anyOverlayOpen, entered, updateTarget, setAutoTour, portalActive, portalStage, portalReady, handlePortalExit, enterMaze, selectedProject, selectedPrediction, activePanel]);
+  }, [anyOverlayOpen, entered, stepTour, maze, portalActive, portalStage, portalReady, handlePortalExit, enterMaze, selectedProject, selectedPrediction, activePanel]);
 
-  // Prev/next button handlers — snap to exact stops
-  const goNext = useCallback(() => {
-    setAutoTour(false);
-    const current = Math.floor(targetRef.current);
-    const nextStop = current >= LAST ? 0 : current + 1;
-    updateTarget(nextStop);
-    snapRef.current = true;
-  }, [updateTarget, setAutoTour]);
-
-  const goPrev = useCallback(() => {
-    setAutoTour(false);
-    const current = Math.ceil(targetRef.current);
-    const prevStop = current <= 0 ? LAST : current - 1;
-    updateTarget(prevStop);
-    snapRef.current = true;
-  }, [updateTarget, setAutoTour]);
+  // Dev panel's prev/next buttons
+  const goNext = () => stepTour(1);
+  const goPrev = () => stepTour(-1);
 
   // Override camera target derived from portal stage + which portal is
   // active. null = STOPS drive the camera.
@@ -1448,9 +1443,9 @@ export default function GalleryScene() {
                 </button>
                 <p className="mt-1 text-[10px] text-gallery-muted">{mazeCodeCopied ? "Copied!" : "Tap to copy"}</p>
                 <div className="mt-5 flex flex-col gap-2">
-                  <button onClick={() => { leaveMaze(); setActivePanel("appointments"); }} className="rounded-full bg-gallery-accent px-5 py-2.5 text-xs font-semibold uppercase tracking-wider text-gallery-black">
-                    Book a Call
-                  </button>
+                  <a href={FREE_CONSULTATION_URL} target="_blank" rel="noopener noreferrer" className="rounded-full bg-gallery-accent px-5 py-2.5 text-xs font-semibold uppercase tracking-wider text-gallery-black">
+                    Book a Free Consultation
+                  </a>
                   <button onClick={startMaze} className="rounded-full border border-gallery-accent/50 px-5 py-2.5 text-xs uppercase tracking-wider text-gallery-accent">
                     Try a New Maze
                   </button>
