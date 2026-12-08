@@ -188,8 +188,30 @@ const DCOST = [CELL, CELL, CELL, CELL, CELL * Math.SQRT2, CELL * Math.SQRT2, CEL
  * or at the closest reachable point, when `to` is walled off — a route never
  * passes through a wall to get somewhere).
  * A direct line is returned as just [goal] when nothing is in the way.
+ * `avoid` is a circle to route around for this search only.
  */
-export function findPath(from: XZ, to: XZ): XZ[] {
+export function findPath(from: XZ, to: XZ, avoid?: { x: number; z: number; r: number }): XZ[] {
+  if (!avoid) return planPath(from, to);
+  // Someone standing in the way (the guard, or the visitor for the guard):
+  // block their spot for this one search, then restore the grid.
+  const g = getGrid();
+  const marked: number[] = [];
+  // Never block the walker's own spot, or the route would start by jumping.
+  const r = Math.min(avoid.r, Math.hypot(from[0] - avoid.x, from[1] - avoid.z) - CELL);
+  for (let row = rowOf(avoid.z - r); r > 0 && row <= rowOf(avoid.z + r); row++)
+    for (let col = colOf(avoid.x - r); col <= colOf(avoid.x + r); col++) {
+      const i = row * COLS + col;
+      if (!g[i] && Math.hypot(cx(col) - avoid.x, cz(row) - avoid.z) < r) {
+        g[i] = 1;
+        marked.push(i);
+      }
+    }
+  const path = planPath(from, to);
+  for (const i of marked) g[i] = 0;
+  return path;
+}
+
+function planPath(from: XZ, to: XZ): XZ[] {
   const g = getGrid();
   const s = nearestFree(from[0], from[1]);
   const t = nearestFree(to[0], to[1]);

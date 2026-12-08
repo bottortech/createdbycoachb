@@ -1,13 +1,15 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, type RefObject } from "react";
 import { useFrame } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import * as SkeletonUtils from "three/examples/jsm/utils/SkeletonUtils.js";
 import { useCharacterObject } from "./CharacterModel";
 import { ACTIVE_CHARACTER, prepareCharacter } from "./characters";
-import { ANIMATIONS_PATH, retargetClip } from "./AnimationController";
+import { ANIMATIONS_PATH, retargetClip, stripHipsRootMotion } from "./AnimationController";
+import type { CharacterOutState } from "./CharacterController";
+import { createGuard, setActiveGuard, updateGuard, type GuardState } from "@/lib/guardPatrol";
 
 /** Recolors the character's texture into a navy guard uniform: low-
  *  saturation pixels (the grey hoodie, black trousers, white shoes) become
@@ -65,12 +67,16 @@ function makeCap(): THREE.Group {
   return cap;
 }
 
+// Ground speed the walk clip looks natural at (CharacterController's pace).
+const WALK_CLIP_SPEED = 1.7;
+const GUARD_WALK_SPEED = 1.0; // guardPatrol's pace
+
 /**
- * A gallery guard standing quietly by a doorway: the gallery's character
- * model in a navy uniform and cap, playing the idle (breathing) loop. Solid —
- * his footprint is in collision.ts.
+ * The gallery guard: the gallery's character model in a navy uniform and cap,
+ * walking the patrol in src/lib/guardPatrol.ts. He and the visitor route
+ * around each other, never through.
  */
-export default function GalleryGuard({ position, rotationY = 0 }: { position: [number, number, number]; rotationY?: number }) {
+export default function GalleryGuard({ characterStateRef }: { characterStateRef?: RefObject<CharacterOutState> }) {
   const source = useCharacterObject();
   const { animations } = useGLTF(ANIMATIONS_PATH);
   const { scale, hipsHeight } = useMemo(() => prepareCharacter(source, ACTIVE_CHARACTER), [source]);
@@ -111,30 +117,53 @@ export default function GalleryGuard({ position, rotationY = 0 }: { position: [n
     [guard]
   );
 
-  // Idle loop, retargeted exactly like the player's (AnimationController).
+  // Idle + walk loops, retargeted exactly like the player's (AnimationController).
   const mixer = useMemo(() => new THREE.AnimationMixer(guard.g), [guard]);
-  const mixerRef = useRef(mixer);
+  const actions = useRef<{ idle?: THREE.AnimationAction; walk?: THREE.AnimationAction }>({});
   useEffect(() => {
-    mixerRef.current = mixer;
-    const src = animations.find((a) => a.name === "idle");
-    if (!src) return;
-    const idleHips = src.tracks.find((t) => /Hips\.position$/.test(t.name));
+    const idleSrc = animations.find((a) => a.name === "idle");
+    const walkSrc = animations.find((a) => a.name === "walk");
+    const idleHips = idleSrc?.tracks.find((t) => /Hips\.position$/.test(t.name));
     const sourceHips = idleHips ? idleHips.values[1] : hipsHeight;
     const raw = sourceHips > 0 ? hipsHeight / sourceHips : 1;
-    const clip = retargetClip(src, Math.abs(raw - 1) < 0.03 ? 1 : raw);
-    const action = mixer.clipAction(clip);
-    action.time = 1.3; // out of step with the player's idle
-    action.play();
+    const ratio = Math.abs(raw - 1) < 0.03 ? 1 : raw;
+    const idle = idleSrc && mixer.clipAction(retargetClip(idleSrc, ratio));
+    const walk = walkSrc && mixer.clipAction(stripHipsRootMotion(retargetClip(walkSrc, ratio)));
+    idle?.play();
+    walk?.play().setEffectiveWeight(0).setEffectiveTimeScale(GUARD_WALK_SPEED / WALK_CLIP_SPEED);
+    actions.current = { idle, walk };
     return () => {
       mixer.stopAllAction();
       mixer.uncacheRoot(guard.g);
     };
   }, [mixer, animations, hipsHeight, guard]);
 
-  useFrame((_, dt) => mixerRef.current.update(Math.min(dt, 0.1)));
+  const group = useRef<THREE.Group>(null);
+  const patrol = useRef<GuardState | null>(null);
+  const walkBlend = useRef(0);
+  useEffect(() => {
+    patrol.current ??= createGuard();
+    setActiveGuard(patrol.current);
+    return () => setActiveGuard(null);
+  }, []);
+
+  useFrame((_, delta) => {
+    const g = patrol.current;
+    if (!g || !group.current) return;
+    const dt = Math.min(delta, 0.1);
+    const visitor = characterStateRef?.current?.position;
+    updateGuard(g, dt, visitor?.x ?? 1e3, visitor?.z ?? 1e3);
+    group.current.position.set(g.x, 0, g.z);
+    group.current.rotation.y = g.yaw;
+    // Crossfade between standing and walking (~0.3s).
+    walkBlend.current += ((g.walking ? 1 : 0) - walkBlend.current) * (1 - Math.exp(-9 * dt));
+    actions.current.walk?.setEffectiveWeight(walkBlend.current);
+    actions.current.idle?.setEffectiveWeight(1 - walkBlend.current);
+    mixer.update(dt);
+  });
 
   return (
-    <group position={position} rotation={[0, rotationY, 0]}>
+    <group ref={group}>
       <group scale={scale}>
         <primitive object={guard.g} />
       </group>

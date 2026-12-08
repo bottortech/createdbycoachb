@@ -98,8 +98,7 @@ const LOW_OBSTACLES: BoxCollider[] = [
   footprint(-1.25, 12.6, 1.6, 0.45, "bench: gallery III"),
   // Ladi Luck card vitrine (0.6m plinth + glass, 1.45m tall)
   footprint(-17.6, GZ, 0.62, 0.62, "vitrine: ladi luck card"),
-  // Gallery guard by the AI Predictions Wing doorway
-  footprint(-4.15, -3.55, 0.5, 0.45, "gallery guard"),
+  // (The gallery guard moves, so he isn't listed here — see guardPatrol.ts.)
   footprint(-9.5, GZ, 0.85, 0.85, "memorial pendant vitrine"), // 0.55m pedestal at 1.4x scale, + margin
 ];
 

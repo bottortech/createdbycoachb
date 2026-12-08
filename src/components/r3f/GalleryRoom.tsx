@@ -11,6 +11,7 @@ import { TDSLoader } from "three/examples/jsm/loaders/TDSLoader.js";
 import { Project } from "../gallery/ProjectModal";
 import { getProject } from "@/data/projects";
 import { findPath, type XZ } from "@/lib/navPath";
+import { guardBlocks, guardOnRoute, guardToAvoid } from "@/lib/guardPatrol";
 
 // Walking pace for scripted moves (auto tour, map jumps), m/s. A touch
 // brisker than free walking (1.7) so long stretches don't drag;
@@ -981,6 +982,7 @@ export default function GalleryRoom({
   const pathCum = useRef<number[]>([]);
   const pathDist = useRef(0);
   const pathStartY = useRef(0);
+  const pathReplanAt = useRef(0); // earliest time to re-route around the guard
   // Tracks which directSnap object instance onDirectSnapDone has already
   // fired for. GalleryScene's setDirectSnap is a React state update, so a
   // new target isn't visible to this closure until the next render commits
@@ -1230,9 +1232,15 @@ export default function GalleryRoom({
       }
       // Walk a route around every wall and object instead of a straight
       // line (planned once per move, from wherever we are right now).
-      if (pathFor.current !== directSnap) {
+      // Re-planned mid-walk if the guard's patrol brings him into the way.
+      const now = clock.elapsedTime;
+      const here: XZ = [camera.position.x, camera.position.z];
+      const nextCorner = pathCum.current.findIndex((d) => d > pathDist.current);
+      const guardInWay = now >= pathReplanAt.current && nextCorner > 0 && guardOnRoute(here, pathPts.current.slice(nextCorner));
+      if (pathFor.current !== directSnap || guardInWay) {
         pathFor.current = directSnap;
-        const pts: XZ[] = [[camera.position.x, camera.position.z], ...findPath([camera.position.x, camera.position.z], [_v3a.x, _v3a.z])];
+        pathReplanAt.current = now + 0.5;
+        const pts: XZ[] = [here, ...findPath(here, [_v3a.x, _v3a.z], guardToAvoid())];
         const cum = [0];
         for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
         pathPts.current = pts;
@@ -1245,6 +1253,7 @@ export default function GalleryRoom({
       if (pathDist.current < total - 1e-3) {
         const remaining = total - pathDist.current;
         const ease = Math.min(1, 0.3 + pathDist.current / PATH_EASE_IN) * Math.min(1, 0.15 + remaining / PATH_EASE_OUT);
+        const walkedBefore = pathDist.current;
         pathDist.current = Math.min(total, pathDist.current + PATH_SPEED * ease * dt);
         const at = (d: number, out: THREE.Vector3) => {
           const pts = pathPts.current;
@@ -1255,6 +1264,9 @@ export default function GalleryRoom({
           return out.set(pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * t, 0, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * t);
         };
         const progress = total > 0 ? pathDist.current / total : 1;
+        at(pathDist.current, _v3c);
+        // Still too close to the guard to pass: wait for him.
+        if (guardBlocks(here[0], here[1], _v3c.x, _v3c.z)) pathDist.current = walkedBefore;
         at(pathDist.current, camera.position);
         camera.position.y = pathStartY.current + (_v3a.y - pathStartY.current) * progress;
         // Look ahead along the route, turning to the stop's framing near the end.
@@ -1270,6 +1282,9 @@ export default function GalleryRoom({
         onLabelChange(STOPS[directSnap.targetIdx]?.label ?? "");
         return;
       }
+
+      // The guard is passing over the stop itself: let him clear it first.
+      if (guardBlocks(camera.position.x, camera.position.z, _v3a.x, _v3a.z)) return;
 
       // Route walked: settle onto the stop's exact position and framing.
       const rate = 4.5;
@@ -1430,7 +1445,9 @@ export default function GalleryRoom({
       {/* Walnut seam where Gallery II's oxblood meets the Main Gallery's navy */}
       <WallSeam position={[0, 0, GZ - GW]} />
       <EntranceTitle position={[0, 2.93, -1 + 0.012]} />
-      <FloorPlan position={[0, 1.55, -1 - 0.012]} rotationY={Math.PI} width={1.1} />
+      {/* 3cm behind the panel: the panel has no thickness, and any closer the
+          plan's 2cm backing board pokes through the Word Quest artwork. */}
+      <FloorPlan position={[0, 1.55, -1 - 0.03]} rotationY={Math.PI} width={1.1} />
       {/* Benches facing each gallery's walls / SIX at the end of Gallery III */}
       <Bench position={[-13.25, GZ]} />
       <Bench position={[12.4, GZ]} />
@@ -1446,9 +1463,10 @@ export default function GalleryRoom({
           onSelect={() => onSelectProject(getProject("ladi-luck-loyalty"))}
         />
       </SafeLoad>
-      {/* A guard by the AI Predictions Wing doorway, facing into Gallery II */}
+      {/* A guard on patrol, stopping in front of each gallery and side room
+          (route and posts in src/lib/guardPatrol.ts) */}
       <SafeLoad label="guard">
-        <GalleryGuard position={[-4.15, 0, GZ - GW + 0.45]} rotationY={0} />
+        <GalleryGuard characterStateRef={characterStateRef} />
       </SafeLoad>
 
       {/* Visual audit phase 2: finished doorways, Gallery III's grand

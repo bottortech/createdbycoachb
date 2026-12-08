@@ -44,7 +44,7 @@ const FADE_SECONDS = 0.35;
 // position and yaw rotation to their first-frame values removes the baked
 // world motion while keeping the vertical bob and all leg/arm/spine motion
 // (which are separate bones/tracks) untouched.
-function stripHipsRootMotion(clip: THREE.AnimationClip): THREE.AnimationClip {
+export function stripHipsRootMotion(clip: THREE.AnimationClip): THREE.AnimationClip {
   const cloned = clip.clone();
   const q = new THREE.Quaternion();
   const e = new THREE.Euler();
