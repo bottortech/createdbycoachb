@@ -3,6 +3,7 @@
 import { useEffect, useMemo } from "react";
 import { Text } from "@react-three/drei";
 import * as THREE from "three";
+import { LECTERN } from "./predictionsLayout";
 
 // "Museum Pass" furnishings: title walls, benches, the velvet rope, the
 // entrance title and the floor plan. Positions are
@@ -52,11 +53,30 @@ export function TitleWall({
 
 /** Walnut gallery bench with a dark leather cushion and brass legs. Long
  *  axis along X (rotate with rotationY). 1.6m × 0.45m footprint. */
-export function Bench({ position, rotationY = 0 }: { position: [number, number]; rotationY?: number }) {
+export function Bench({
+  position,
+  rotationY = 0,
+  onSit,
+}: {
+  position: [number, number];
+  rotationY?: number;
+  /** Tapping the bench sits the character on it. */
+  onSit?: () => void;
+}) {
   const L = 1.6;
   const D = 0.45;
   return (
-    <group position={[position[0], 0, position[1]]} rotation={[0, rotationY, 0]}>
+    <group
+      position={[position[0], 0, position[1]]}
+      rotation={[0, rotationY, 0]}
+      onClick={(e) => {
+        if (!onSit) return;
+        e.stopPropagation();
+        onSit();
+      }}
+      onPointerOver={() => onSit && (document.body.style.cursor = "pointer")}
+      onPointerOut={() => (document.body.style.cursor = "default")}
+    >
       <mesh position={[0, 0.38, 0]} castShadow>
         <boxGeometry args={[L, 0.06, D]} />
         <meshStandardMaterial color={WALNUT} roughness={0.5} />
@@ -142,11 +162,12 @@ export function EntranceTitle({ position }: { position: [number, number, number]
 // Rooms in world X/Z. Drawn as seen by someone facing +z (the plan hangs
 // on the back of the entrance panel, facing -z), so the drawing's "up" is
 // +z and its "right" is -x.
-const PLAN_ROOMS: { name: string; x0: number; x1: number; z0: number; z1: number; fill: string; lines?: string[] }[] = [
-  { name: "MAIN GALLERY", lines: ["Websites & Apps"], x0: 0, x1: 19, z0: -4, z1: 1, fill: "#2b3a5c" },
+const PLAN_ROOMS: { name: string; x0: number; x1: number; z0: number; z1: number; fill: string; lines?: string[]; labelX?: number }[] = [
+  // Label set east of center to leave room for the AI Predictions book marker.
+  { name: "MAIN GALLERY", lines: ["Websites & Apps"], x0: 0, x1: 19, z0: -4, z1: 1, fill: "#2b3a5c", labelX: 13.2 },
   { name: "GALLERY II", lines: ["Brand & Design"], x0: -19, x1: 0, z0: -4, z1: 1, fill: "#5a2a2e" },
   { name: "GALLERY III", lines: ["Audio &", "Characters"], x0: -3.75, x1: 1.25, z0: 1, z1: 17, fill: "#2c4a37" },
-  { name: "AI PREDICTIONS", x0: -5, x1: 0, z0: -9, z1: -4, fill: "#2a2a33" },
+  { name: "SCREENING", lines: ["Opening soon"], x0: -5, x1: 0, z0: -9, z1: -4, fill: "#2a2a33" },
   { name: "TECH VAULT", x0: 0.5, x1: 7.5, z0: -11, z1: -4, fill: "#2a2a33" },
 ];
 
@@ -184,7 +205,7 @@ function drawFloorPlan(): THREE.CanvasTexture {
     ctx.strokeStyle = "#c9a24e";
     ctx.lineWidth = 2;
     ctx.strokeRect(ax, ay, bx - ax, by - ay);
-    const cx = (ax + bx) / 2;
+    const cx = r.labelX !== undefined ? P(r.labelX, 0)[0] : (ax + bx) / 2;
     const cy = (ay + by) / 2;
     const narrow = bx - ax < 160;
     ctx.fillStyle = "#efe4cc";
@@ -196,6 +217,16 @@ function drawFloorPlan(): THREE.CanvasTexture {
       r.lines.forEach((l, i) => ctx.fillText(l, cx, cy + 18 + i * 18));
     }
   }
+
+  // The AI Predictions book on its lectern (Main Gallery aisle)
+  const [bx, by] = P(LECTERN.x, LECTERN.z);
+  ctx.fillStyle = "#c9a24e";
+  ctx.fillRect(bx - 11, by - 8, 22, 16);
+  ctx.fillStyle = "#14100b";
+  ctx.fillRect(bx - 1, by - 8, 2, 16);
+  ctx.fillStyle = "#efe4cc";
+  ctx.font = "600 14px Georgia, 'Times New Roman', serif";
+  ctx.fillText("AI PREDICTIONS", bx, by + 28);
 
   // You are here (the entrance panel, x=0, z=-1)
   const [hx, hy] = P(0, -1.6);

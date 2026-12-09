@@ -48,6 +48,7 @@ import TechVault from "./TechVault";
 import { LECTERN, LECTERN_VIEW } from "./predictionsLayout";
 import PredictionBookStand from "./PredictionBookStand";
 import DoubleDoors from "./DoubleDoors";
+import { BENCHES, seatStopLabel, seatView, type SeatSide } from "@/lib/seats";
 
 /* ------------------------------------------------------------------ */
 /*  STOPS — narrative order, spatial positions                         */
@@ -97,7 +98,7 @@ export const STOPS: GalleryStop[] = [
   { pos: [2.4, 2.2, -0.2],   lookAt: [1.2, 1.72, -3.8],      label: "Client Reviews",        tier: 2 },
   // AI Predictions — the book on its lectern in the Main Gallery aisle
   // (predictionsLayout.ts). Every prediction is read inside the book.
-  { pos: [LECTERN_VIEW.camera[0], 1.7, LECTERN.z], lookAt: [LECTERN.x, 1.0, LECTERN.z], label: "AI Predictions", tier: 2,
+  { pos: [LECTERN_VIEW.avatar[0], 1.7, LECTERN_VIEW.avatar[2]], lookAt: [LECTERN.x, 1.0, LECTERN.z], label: "AI Predictions", tier: 2,
     walkView: LECTERN_VIEW },
   // Gallery II — west wing
   { pos: [-2, 1.7, GZ],      lookAt: [-16, 1.7, GZ],          label: "Gallery II",            tier: 1 },
@@ -202,6 +203,14 @@ export const STOPS: GalleryStop[] = [
   // entirely), so a west-stop → this → this → east-stop chain never crosses it.
   { pos: [9, 1.8, 0.5],       lookAt: [10, 1.7, 0],           label: "__bypass_goat_west",    tier: 3 },
   { pos: [11.5, 1.8, 0.5],    lookAt: [10, 1.7, 0],           label: "__bypass_goat_east",    tier: 3 },
+  // HIDDEN — sitting on the benches (src/lib/seats.ts), one stop per bench
+  // side. Tapping a bench walks here; CharacterController then sits him down.
+  ...BENCHES.flatMap((_, i) =>
+    ([1, -1] as SeatSide[]).map((side): GalleryStop => {
+      const v = seatView(i, side);
+      return { pos: [v.avatar[0], 1.7, v.avatar[2]], lookAt: v.facing, label: seatStopLabel(i, side), tier: 3, walkView: v };
+    })
+  ),
 ];
 
 // Last index in STOPS — used only for clamping camera interpolation bounds.
@@ -880,6 +889,8 @@ interface GalleryRoomProps {
   /** Fires when the wooden bench inside the tribute room is clicked. Parent
    *  toggles between standing-entry and seated camera views. */
   onTributeBenchClick?: () => void;
+  /** Fires when a bench is tapped: sit Coach B on it (index into BENCHES). */
+  onSitBench?: (bench: number) => void;
   /** Fires when the AI Predictions book on its lectern is clicked. */
   onOpenPredictionBook?: () => void;
   /** "balanced" swaps the reflective floor's real-time planar reflection
@@ -936,6 +947,7 @@ export default function GalleryRoom({
   onTributePortalClick,
   onTributeBenchClick,
   onOpenPredictionBook,
+  onSitBench,
   navTarget = null,
   characterStateRef,
 }: GalleryRoomProps) {
@@ -1445,9 +1457,9 @@ export default function GalleryRoom({
           plan's 2cm backing board pokes through the Word Quest artwork. */}
       <FloorPlan position={[0, 1.55, -1 - 0.03]} rotationY={Math.PI} width={1.1} />
       {/* Benches facing each gallery's walls / SIX at the end of Gallery III */}
-      <Bench position={[-13.25, GZ]} />
-      <Bench position={[12.4, GZ]} />
-      <Bench position={[-1.25, 12.6]} />
+      {BENCHES.map((b, i) => (
+        <Bench key={i} position={[b.x, b.z]} onSit={onSitBench ? () => onSitBench(i) : undefined} />
+      ))}
       {/* The AI Predictions book on its lectern, Main Gallery aisle */}
       <SafeLoad label="predictions book"><PredictionBookStand onOpen={onOpenPredictionBook ?? (() => {})} /></SafeLoad>
       {/* Velvet rope around the goat (footprint in collision.ts) */}

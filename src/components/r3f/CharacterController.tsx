@@ -3,7 +3,8 @@
 import { useEffect, useRef, type RefObject } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import AnimationController, { AnimationControllerHandle, MovementState } from "./AnimationController";
+import AnimationController, { AnimationControllerHandle, MovementState, SitState } from "./AnimationController";
+import type { SeatControl } from "@/lib/seats";
 import { resolveMove, getWalkColliders } from "@/lib/collision";
 import { slideAroundGuard } from "@/lib/guardPatrol";
 
@@ -73,6 +74,8 @@ interface CharacterControllerProps {
    * per frame here and applied instantly the frame after it changes.
    */
   snapTargetRef?: RefObject<{ signal: number; position: [number, number, number]; yaw: number }>;
+  /** Sitting on benches (src/lib/seats.ts): GalleryScene asks, this plays it. */
+  seatRef?: RefObject<SeatControl>;
 }
 
 export default function CharacterController({
@@ -85,6 +88,7 @@ export default function CharacterController({
   resetSignal = 0,
   resetTo,
   snapTargetRef,
+  seatRef,
 }: CharacterControllerProps) {
   const group = useRef<THREE.Group>(null);
   const animRef = useRef<AnimationControllerHandle>(null);
@@ -100,6 +104,15 @@ export default function CharacterController({
   const lastResetSignal = useRef(resetSignal);
   const lastSnapSignal = useRef(0);
   const lastLog = useRef(0);
+
+  // Sitting: phase, where the hips rest on the seat, and where he stood
+  // before sitting down (reported as his position while seated, so the
+  // held camera framing, footsteps and the guard treat him as standing still).
+  const sitPhase = useRef<SeatControl["phase"]>("none");
+  const seatPos = useRef(new THREE.Vector3());
+  const standPos = useRef(new THREE.Vector3());
+  const lastStandSignal = useRef(0);
+  const wantStand = useRef(false);
 
   const keys = useRef<Record<"w" | "a" | "s" | "d", boolean>>({ w: false, a: false, s: false, d: false });
 
@@ -162,10 +175,82 @@ export default function CharacterController({
       lastSnapSignal.current = snapTarget.signal;
       position.current.set(...snapTarget.position);
       yaw.current = snapTarget.yaw;
+      // Teleported (e.g. a map jump) while seated: he's simply standing there.
+      sitPhase.current = "none";
     }
 
     if (!active) return;
     const dt = Math.min(delta, 0.05);
+
+    // ── Sitting on a bench ──
+    const seat = seatRef?.current;
+    const anim = animRef.current;
+    if (seat && anim) {
+      const joy = joystickInputRef.current;
+      const anyInput =
+        controlMode === "free" &&
+        (keys.current.w || keys.current.a || keys.current.s || keys.current.d ||
+          Math.abs(joy?.forward ?? 0) > 0.05 || Math.abs(joy?.turn ?? 0) > 0.05);
+      if (seat.standSignal !== lastStandSignal.current) {
+        lastStandSignal.current = seat.standSignal;
+        if (sitPhase.current !== "none") wantStand.current = true;
+      }
+      const fwdX = -Math.sin(yaw.current);
+      const fwdZ = -Math.cos(yaw.current);
+
+      // Arrived at a bench's stand spot (and settled there): sit down.
+      if (sitPhase.current === "none" && seat.sitAt) {
+        const [ax, az] = seat.sitAt;
+        const here = Math.hypot(position.current.x - ax, position.current.z - az) < 0.15;
+        const settled =
+          controlMode === "free"
+            ? !anyInput
+            : !!navTarget && Math.hypot(navTarget.position.x - ax, navTarget.position.z - az) < 0.15;
+        if (here && settled) {
+          seat.sitAt = null;
+          const d = anim.standToSitDistance();
+          standPos.current.copy(position.current);
+          seatPos.current.set(position.current.x - fwdX * d, 0, position.current.z - fwdZ * d);
+          sitPhase.current = "down";
+          wantStand.current = false;
+          velocity.current = 0;
+          turnVelocity.current = 0;
+        }
+      }
+
+      if (sitPhase.current !== "none") {
+        if (sitPhase.current === "seated") {
+          const leaving =
+            controlMode === "scripted" &&
+            !!navTarget &&
+            Math.hypot(navTarget.position.x - standPos.current.x, navTarget.position.z - standPos.current.z) > 0.3;
+          if (wantStand.current || anyInput || leaving) {
+            sitPhase.current = "up";
+            wantStand.current = false;
+          }
+        }
+        const clip: SitState =
+          sitPhase.current === "down" ? "standToSit" : sitPhase.current === "seated" ? "sitIdle" : "sitToStand";
+        anim.update(clip, 1);
+        const { time, duration } = anim.sitClipTime(clip);
+        const off = anim.sitForwardOffset(clip, time);
+        position.current.set(seatPos.current.x + fwdX * off, 0, seatPos.current.z + fwdZ * off);
+        const done = clip !== "sitIdle" && time >= duration - 1e-3;
+        if (done && sitPhase.current === "down") sitPhase.current = "seated";
+        else if (done && sitPhase.current === "up") sitPhase.current = "none";
+        seat.phase = sitPhase.current;
+
+        group.current.position.set(position.current.x, 0, position.current.z);
+        group.current.rotation.y = yaw.current + FACING_OFFSET;
+        if (outState.current) {
+          // Standing up ends back on the stand spot; until then, report it.
+          outState.current.position.copy(sitPhase.current === "none" ? position.current : standPos.current);
+          outState.current.yaw = yaw.current;
+        }
+        return;
+      }
+      seat.phase = "none";
+    }
 
     let movementState: MovementState = "idle";
     let speedRatio = 1;

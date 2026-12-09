@@ -23,12 +23,43 @@ export function retargetClip(clip: THREE.AnimationClip, hipsRatio: number): THRE
   return out;
 }
 
-export type MovementState = "idle" | "walk" | "walkBack" | "turnLeft" | "turnRight";
+export type MovementState =
+  | "idle"
+  | "walk"
+  | "walkBack"
+  | "turnLeft"
+  | "turnRight"
+  | "standToSit"
+  | "sitIdle"
+  | "sitToStand";
+
+/** The sitting clips play once (stand-to-sit, sit-to-stand) or loop (sitting idle). */
+export type SitState = "standToSit" | "sitIdle" | "sitToStand";
 
 // All five Mixamo clips in one meshopt-compressed GLB (353 KB vs 2.6 MB for
 // the five source FBX files), named by MovementState. Regenerate with
 // scripts/convert-characters.mjs.
 export const ANIMATIONS_PATH = "/character-movement/animations.glb";
+// Mixamo Stand To Sit / Sitting Idle / Sit To Stand, from
+// scripts/convert-sit-clips.mjs.
+export const SIT_ANIMATIONS_PATH = "/character-movement/sit.glb";
+
+/** Samples a clip's hips forward (Z) travel, before root motion is stripped. */
+function hipsZCurve(clip: THREE.AnimationClip | undefined): ((t: number) => number) | null {
+  const track = clip?.tracks.find((t) => /Hips\.position$/.test(t.name));
+  if (!track) return null;
+  const { times, values } = track;
+  // Linear interpolation of the Z component (values are x,y,z per key).
+  return (t: number) => {
+    if (t <= times[0]) return values[2];
+    const last = times.length - 1;
+    if (t >= times[last]) return values[last * 3 + 2];
+    let i = 1;
+    while (times[i] < t) i++;
+    const a = (t - times[i - 1]) / (times[i] - times[i - 1]);
+    return values[(i - 1) * 3 + 2] * (1 - a) + values[i * 3 + 2] * a;
+  };
+}
 
 // Basic crossfade for now — Phase 4 is where blend quality gets tuned further.
 const FADE_SECONDS = 0.35;
@@ -81,6 +112,13 @@ export function stripHipsRootMotion(clip: THREE.AnimationClip): THREE.AnimationC
   return cloned;
 }
 
+/** Plays an action once and holds its last frame (outside the component:
+ *  it mutates the action). */
+function playOnceAndHold(a: THREE.AnimationAction) {
+  a.setLoop(THREE.LoopOnce, 1);
+  a.clampWhenFinished = true;
+}
+
 export interface AnimationControllerHandle {
   /**
    * Called every frame. `speedRatio` = actual current speed / the speed the
@@ -90,13 +128,41 @@ export interface AnimationControllerHandle {
    * walking-in-place). Ignored for "idle" — Breathing Idle always plays at 1x.
    */
   update: (state: MovementState, speedRatio: number) => void;
+  /** Playback time and length of a sitting clip (seconds). */
+  sitClipTime: (state: SitState) => { time: number; duration: number };
+  /** For the stand-to-sit and sit-to-stand clips: how far in front of the
+   *  seat (meters, along the character's facing) the body is at time `t`.
+   *  The clips' own hips travel is stripped; CharacterController moves the
+   *  character by this instead, so the camera and collisions follow it. */
+  sitForwardOffset: (state: SitState, t: number) => number;
+  /** How far in front of the seat the character stands before sitting (meters). */
+  standToSitDistance: () => number;
 }
 
 const AnimationController = forwardRef<AnimationControllerHandle>(function AnimationController(_props, ref) {
   const group = useRef<THREE.Group>(null);
 
   const { animations } = useGLTF(ANIMATIONS_PATH);
+  const { animations: sitAnimations } = useGLTF(SIT_ANIMATIONS_PATH);
   const characterFbx = useCharacterObject();
+
+  // Meters per clip unit of hips travel, and the sit clips' forward curves.
+  const sitMotion = useMemo(() => {
+    const { scale, hipsHeight } = prepareCharacter(characterFbx, ACTIVE_CHARACTER);
+    const down = sitAnimations.find((a) => a.name === "standToSit");
+    const up = sitAnimations.find((a) => a.name === "sitToStand");
+    const downZ = hipsZCurve(down);
+    const upZ = hipsZCurve(up);
+    // The clip's standing hips height (first frame) maps to this character's.
+    const standY = down?.tracks.find((t) => /Hips\.position$/.test(t.name))?.values[1] ?? 1;
+    const k = (hipsHeight * scale) / standY;
+    const downEnd = downZ && down ? downZ(down.duration) : 0;
+    const upStart = upZ ? upZ(0) : 0;
+    return {
+      down: (t: number) => (downZ ? (downZ(t) - downEnd) * k : 0),
+      up: (t: number) => (upZ ? (upZ(t) - upStart) * k : 0),
+    };
+  }, [sitAnimations, characterFbx]);
 
   const clips = useMemo(() => {
     // All clips come from the same Mixamo skeleton; the idle clip's first
@@ -120,20 +186,37 @@ const AnimationController = forwardRef<AnimationControllerHandle>(function Anima
       }
       return clip;
     };
+    // Sitting clips: hips XZ travel stripped like the walk (CharacterController
+    // moves the body along sitForwardOffset instead); the hips' drop is kept.
+    const sit = (name: SitState) => {
+      const src = sitAnimations.find((a) => a.name === name);
+      if (!src) return undefined;
+      const clip = stripHipsRootMotion(retargetClip(src, hipsRatio));
+      clip.name = name;
+      return clip;
+    };
     return [
       named("idle", false),
       named("walk", true),
       named("walkBack", true),
       named("turnLeft", true),
       named("turnRight", true),
+      sit("standToSit"),
+      sit("sitIdle"),
+      sit("sitToStand"),
     ].filter(Boolean) as THREE.AnimationClip[];
-  }, [animations, characterFbx]);
+  }, [animations, sitAnimations, characterFbx]);
 
   const { actions } = useAnimations(clips, group);
   const currentState = useRef<MovementState>("idle");
 
   useEffect(() => {
     actions.idle?.reset().fadeIn(FADE_SECONDS).play();
+    // Sitting down and standing up play once and hold their last pose.
+    for (const name of ["standToSit", "sitToStand"] as const) {
+      const a = actions[name];
+      if (a) playOnceAndHold(a);
+    }
   }, [actions]);
 
   useImperativeHandle(
@@ -147,11 +230,19 @@ const AnimationController = forwardRef<AnimationControllerHandle>(function Anima
         }
         const action = actions[state];
         if (action && state !== "idle") {
-          action.timeScale = THREE.MathUtils.clamp(speedRatio, 0.4, 1.6);
+          const sitting = state === "standToSit" || state === "sitIdle" || state === "sitToStand";
+          action.timeScale = sitting ? 1 : THREE.MathUtils.clamp(speedRatio, 0.4, 1.6);
         }
       },
+      sitClipTime: (state: SitState) => {
+        const a = actions[state];
+        return { time: a?.time ?? 0, duration: a?.getClip().duration ?? 0 };
+      },
+      sitForwardOffset: (state: SitState, t: number) =>
+        state === "standToSit" ? sitMotion.down(t) : state === "sitToStand" ? sitMotion.up(t) : 0,
+      standToSitDistance: () => sitMotion.down(0),
     }),
-    [actions]
+    [actions, sitMotion]
   );
 
   return (

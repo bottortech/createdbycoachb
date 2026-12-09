@@ -28,6 +28,7 @@ import TestimonialProjector from "../sections/TestimonialProjector";
 import CharacterController, { CharacterOutState } from "./CharacterController";
 import ThirdPersonCamera, { type CameraFraming } from "./ThirdPersonCamera";
 import { LECTERN_VIEW } from "./predictionsLayout";
+import { BENCHES, createSeatControl, seatStopLabel, seatView, type SeatControl, type SeatSide } from "@/lib/seats";
 import MobileControls from "./MobileControls";
 import FPSMeter from "./FPSMeter";
 import { LightPool, lightPoolStats } from "./LightPool";
@@ -430,6 +431,10 @@ export default function GalleryScene() {
   // Authoritative instant-teleport channel to CharacterController — see
   // snapCharacterTo below for why this replaced polling-for-convergence.
   const snapTargetRef = useRef({ signal: 0, position: [0, 0, 0] as [number, number, number], yaw: 0 });
+  // Sitting on benches (src/lib/seats.ts): read/written by CharacterController.
+  const seatControlRef = useRef<SeatControl>(createSeatControl());
+  const standWaitRef = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(standWaitRef.current), []);
   // Held third-person framing for stops with a walkView (and prediction
   // boards). ThirdPersonCamera clears it as soon as the avatar moves.
   const cameraFramingRef = useRef<CameraFraming | null>(null);
@@ -609,6 +614,17 @@ export default function GalleryScene() {
   // vault clicks and the guided tour; none has its own movement path. Mode
   // changes are the caller's job.
   const navigateToStop = useCallback((destIdx: number) => {
+    // Seated on a bench: stand up first, then go (Sit To Stand is ~2.3s;
+    // a sit-down still in progress finishes first).
+    const seat = seatControlRef.current;
+    if (!STOPS[destIdx]?.label.startsWith("__seat_")) seat.sitAt = null;
+    if (seat.phase !== "none") {
+      if (seat.phase !== "up") seat.standSignal++;
+      const wait = seat.phase === "down" ? 4600 : seat.phase === "seated" ? 2350 : 600;
+      window.clearTimeout(standWaitRef.current);
+      standWaitRef.current = window.setTimeout(() => navigateRef.current(destIdx), wait);
+      return;
+    }
     const currentIdx = Math.round(targetRef.current);
     // Already there, or already mid-transition heading there — do nothing.
     // targetRef reflects the DESTINATION of any in-flight move, not our
@@ -638,6 +654,25 @@ export default function GalleryScene() {
   useEffect(() => {
     navigateRef.current = navigateToStop;
   }, [navigateToStop]);
+
+  // Tap a bench: walk to it on the side Coach B is on, facing away from it,
+  // and sit down there (CharacterController plays the sit once he arrives).
+  const sitOnBench = useCallback(
+    (bench: number) => {
+      const b = BENCHES[bench];
+      const here = characterStateRef.current?.position;
+      const side: SeatSide = here && here.z < b.z ? -1 : 1;
+      const idx = STOPS.findIndex((st) => st.label === seatStopLabel(bench, side));
+      if (idx < 0) return;
+      const seat = seatControlRef.current;
+      if (seat.phase !== "none" && seat.phase !== "up" && Math.round(targetRef.current) === idx) return; // already sitting here
+      setMode("manual");
+      navigateToStop(idx);
+      const v = seatView(bench, side);
+      seat.sitAt = [v.avatar[0], v.avatar[2]];
+    },
+    [navigateToStop]
+  );
 
   // Handle map piece selection
   const handleMapSelect = useCallback((stopIndex: number) => {
@@ -1317,6 +1352,7 @@ export default function GalleryScene() {
             onTributePortalClick={handleTributePortalClick}
             onTributeBenchClick={handleTributeBenchClick}
             onOpenPredictionBook={openPredictionBook}
+            onSitBench={sitOnBench}
             characterStateRef={characterStateRef}
           />
         </SafeLoad>
@@ -1336,6 +1372,7 @@ export default function GalleryScene() {
             resetSignal={resetSignal}
             resetTo={RESET_VIEW_SPAWN}
             snapTargetRef={snapTargetRef}
+            seatRef={seatControlRef}
           />
         </SafeLoad>
         <ThirdPersonCamera
