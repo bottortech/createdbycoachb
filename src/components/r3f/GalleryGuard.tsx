@@ -5,7 +5,7 @@ import { useFrame } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import * as SkeletonUtils from "three/examples/jsm/utils/SkeletonUtils.js";
-import { useCharacterObject } from "./CharacterModel";
+import { PLAYER_CAP_NAME, useCharacterObject } from "./CharacterModel";
 import { ACTIVE_CHARACTER, prepareCharacter } from "./characters";
 import { ANIMATIONS_PATH, retargetClip, stripHipsRootMotion } from "./AnimationController";
 import type { CharacterOutState } from "./CharacterController";
@@ -97,6 +97,9 @@ export default function GalleryGuard({ characterStateRef }: { characterStateRef?
       mesh.material = mat;
     });
     const head = g.getObjectByName("Head");
+    // The clone may have copied Coach B's own cap; the guard wears his.
+    const playerCap = head?.getObjectByName(PLAYER_CAP_NAME);
+    playerCap?.parent?.remove(playerCap);
     if (head) {
       const cap = makeCap();
       cap.scale.setScalar(1 / scale);

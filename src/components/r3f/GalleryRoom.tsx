@@ -45,6 +45,7 @@ const FoundersStudy = dynamic(() => import("./FoundersStudy"), { ssr: false });
 import TributeRoom from "./TributeRoom";
 import TributeMedallion from "./TributeMedallion";
 import TechVault from "./TechVault";
+import { LECTERN_VIEW } from "./predictionsLayout";
 const PredictionsWing = dynamic(() => import("./PredictionsWing"), { ssr: false });
 
 /* ------------------------------------------------------------------ */
@@ -102,7 +103,8 @@ export const STOPS: GalleryStop[] = [
   // via the wing's own PredictionsMap, never their own nav entry (see
   // insidePredictionsWing in GalleryScene.tsx) — this one stop no longer
   // ties to a single prediction now that the archive has more than one.
-  { pos: [-2.5, 1.7, -6],     lookAt: [-2.5, 1.7, -8.5],      label: "__predictions_alcove", tier: 3 },
+  { pos: [-2.5, 1.7, -6],     lookAt: [-2.5, 1.7, -8.5],      label: "__predictions_alcove", tier: 3,
+    walkView: LECTERN_VIEW },
   // Gallery II — west wing (visited after predictions alcove)
   { pos: [-2, 1.7, GZ],      lookAt: [-16, 1.7, GZ],          label: "Gallery II",            tier: 1 },
   // Tech Vault — side alcove branching off the bottom wall at the x=3..5 doorway.
@@ -884,8 +886,8 @@ interface GalleryRoomProps {
   /** Fires when the wooden bench inside the tribute room is clicked. Parent
    *  toggles between standing-entry and seated camera views. */
   onTributeBenchClick?: () => void;
-  /** Fires when a prediction frame in the Predictions Wing is clicked. */
-  onSelectPrediction?: (slug: string) => void;
+  /** Fires when the book on the Predictions Wing's lectern is clicked. */
+  onOpenPredictionBook?: () => void;
   /** "balanced" swaps the reflective floor's real-time planar reflection
    *  (a full second scene render pass every frame — very expensive on
    *  integrated GPUs) for a plain material. */
@@ -939,7 +941,7 @@ export default function GalleryRoom({
   studyHighlightedBookIdx = -1,
   onTributePortalClick,
   onTributeBenchClick,
-  onSelectPrediction,
+  onOpenPredictionBook,
   navTarget = null,
   characterStateRef,
 }: GalleryRoomProps) {
@@ -1737,7 +1739,7 @@ export default function GalleryRoom({
 
       {/* AI Predictions Wing — south alcove at x=-5..0, z=-9..-4, doorway at x=-3.5..-1.5 */}
       <DoorwayCulled room={{ min: [-5, 0, -9], max: [0, 3.6, -4] }} doorway={{ min: [-3.5, 0, -4.2], max: [-1.5, 3.6, -3.8] }}>
-        <SafeLoad label="predictions wing"><PredictionsWing onSelectPrediction={onSelectPrediction ?? (() => {})} /></SafeLoad>
+        <SafeLoad label="predictions wing"><PredictionsWing onOpenBook={onOpenPredictionBook ?? (() => {})} /></SafeLoad>
       </DoorwayCulled>
 
     </>

@@ -8,9 +8,10 @@ import { tile } from "./tiledTexture";
 import { PolishedFloorMaterial } from "./Architecture";
 import { PooledPointLight } from "./LightPool";
 import { getPublishedPredictions } from "@/data/predictions";
-import { PREDICTION_STATUS_META, type PredictionMeta } from "@/types/prediction";
+import { PREDICTION_STATUS_META } from "@/types/prediction";
 import SpotLightWithTarget from "./SpotLightWithTarget";
-import { BOARD_HEIGHT, BOARD_WIDTH, getBoardSlots } from "./predictionsLayout";
+import { BOOK_HEIGHT, LECTERN } from "./predictionsLayout";
+import { TitleWall } from "./MuseumPieces";
 
 // South-facing alcove off the Gallery II / main gallery south wall at z=-4.
 // Doorway cut into the south wall at x=-3.5..-1.5.
@@ -34,247 +35,201 @@ const LEFT_SEG_CX = (ALCOVE_X_MIN + DOOR_X_MIN) / 2;   // -4.25
 const RIGHT_SEG_W = ALCOVE_X_MAX - DOOR_X_MAX;           // 1.5
 const RIGHT_SEG_CX = (DOOR_X_MAX + ALCOVE_X_MAX) / 2;  // -0.75
 
-// ── Prediction frame ──────────────────────────────────────────────────────────
+// ── The book on its lectern ───────────────────────────────────────────────────
 
-interface PredictionFrameProps {
-  position: [number, number, number];
-  rotation: [number, number, number];
-  prediction: PredictionMeta;
-  onSelect: (slug: string) => void;
-  width?: number;
-  height?: number;
-  /** Flanking frames are physically smaller than the main one — rather than
-   *  cramming the same content in at a shrunk size (the actual readability
-   *  problem being fixed here), compact drops the core-idea line entirely
-   *  and gives number/title/status/date their own generous layout. Full
-   *  content is always one click away in the modal regardless. */
-  compact?: boolean;
-  /** Per-board ceiling spotlight. Off for the wall boards, which share one
-   *  wash light per wall instead (lights are the main per-frame cost on phones). */
-  light?: boolean;
+const WALNUT = "#2a1d12";
+const LEATHER = "#4a2516";
+const PAPER = "#efe6d2";
+const PAPER_EDGE = "#d9ccb0";
+const INK = "#2a2118";
+const GOLD = "#c9a24e";
+
+const PAGE_W = 0.28;
+const PAGE_D = 0.39;
+
+function trim(text: string, max: number) {
+  return text.length <= max ? text : text.slice(0, text.lastIndexOf(" ", max)) + "…";
 }
 
-function PredictionFrame({
-  position,
-  rotation,
-  prediction,
-  onSelect,
-  width = 1.6,
-  height = 1.1,
-  compact = false,
-  light = true,
-}: PredictionFrameProps) {
+/** A walnut reading lectern with the open AI Predictions book on its slanted
+ *  top: the title page on the left, the newest prediction on the right.
+ *  Faces +z (the doorway). Clicking anywhere on it opens the reader. */
+function PredictionBookLectern({ onOpen }: { onOpen: () => void }) {
   const [hovered, setHovered] = useState(false);
-  const glowRef = useRef<THREE.Mesh>(null);
-  const PAD = 0.052;
-  const statusColor = PREDICTION_STATUS_META[prediction.status].color;
+  const glow = useRef<THREE.Mesh>(null);
+  const published = getPublishedPredictions();
+  const latest = published[published.length - 1];
+  const statusColor = latest ? PREDICTION_STATUS_META[latest.status].color : GOLD;
 
   useFrame(({ clock }) => {
-    if (glowRef.current) {
-      const mat = glowRef.current.material as THREE.MeshBasicMaterial;
-      const base = hovered ? 0.2 : 0.06;
-      const pulse = Math.sin(clock.getElapsedTime() * 1.4) * 0.03;
-      mat.opacity = base + pulse;
-    }
+    if (!glow.current) return;
+    const mat = glow.current.material as THREE.MeshBasicMaterial;
+    mat.opacity = (hovered ? 0.22 : 0.08) + Math.sin(clock.getElapsedTime() * 1.4) * 0.04;
   });
 
+  // Top surface height of the slanted desk (its center).
+  const DESK_Y = BOOK_HEIGHT - 0.06;
+  const TILT = 0.32;
+
   return (
-    <group position={position} rotation={rotation}>
-      {/* Gold frame border */}
-      <mesh position={[0, 0, -0.016]}>
-        <boxGeometry args={[width + PAD * 2, height + PAD * 2, 0.016]} />
-        <meshStandardMaterial color="#c9a84c" metalness={0.82} roughness={0.18} />
+    <group
+      position={[LECTERN.x, 0, LECTERN.z]}
+      onClick={(e) => {
+        e.stopPropagation();
+        onOpen();
+      }}
+      onPointerOver={(e) => {
+        e.stopPropagation();
+        setHovered(true);
+        document.body.style.cursor = "pointer";
+      }}
+      onPointerOut={() => {
+        setHovered(false);
+        document.body.style.cursor = "default";
+      }}
+    >
+      {/* Base, column and gold collar */}
+      <mesh position={[0, 0.04, 0]} castShadow>
+        <boxGeometry args={[0.6, 0.08, 0.5]} />
+        <meshStandardMaterial color={WALNUT} roughness={0.5} />
+      </mesh>
+      <mesh position={[0, 0.082, 0]}>
+        <boxGeometry args={[0.62, 0.008, 0.52]} />
+        <meshStandardMaterial color={GOLD} metalness={0.85} roughness={0.3} />
+      </mesh>
+      <mesh position={[0, 0.08 + (DESK_Y - 0.14) / 2, 0]} castShadow>
+        <boxGeometry args={[0.24, DESK_Y - 0.14, 0.24]} />
+        <meshStandardMaterial color={WALNUT} roughness={0.5} />
+      </mesh>
+      <mesh position={[0, DESK_Y - 0.07, 0]}>
+        <boxGeometry args={[0.28, 0.012, 0.28]} />
+        <meshStandardMaterial color={GOLD} metalness={0.85} roughness={0.3} />
       </mesh>
 
-      {/* Dark canvas */}
-      <mesh>
-        <planeGeometry args={[width, height]} />
-        <meshStandardMaterial color="#06060e" />
-      </mesh>
-
-      {/* Pulsing glow overlay — unchanged from before, not a new effect */}
-      <mesh ref={glowRef} position={[0, 0, 0.001]}>
-        <planeGeometry args={[width + PAD * 4, height + PAD * 4]} />
-        <meshBasicMaterial color="#c9a84c" transparent opacity={0.06} depthWrite={false} />
-      </mesh>
-
-      {/* Prediction number kicker */}
-      <Text
-        position={[0, height / 2 - 0.095, 0.003]}
-        fontSize={compact ? 0.05 : 0.054}
-        color="#c9a84c"
-        letterSpacing={0.32}
-        anchorX="center"
-        anchorY="middle"
-      >
-        {`AI PREDICTION ${prediction.number}`}
-      </Text>
-
-      {/* Thin divider */}
-      <mesh position={[0, height / 2 - (compact ? 0.17 : 0.195), 0.003]}>
-        <planeGeometry args={[width - 0.12, 0.002]} />
-        <meshBasicMaterial color="#c9a84c" transparent opacity={0.35} />
-      </mesh>
-
-      {/* Title */}
-      <Text
-        position={[0, compact ? 0.09 : 0.21, 0.003]}
-        fontSize={compact ? 0.08 : 0.092}
-        color="#ffffff"
-        maxWidth={width - 0.12}
-        textAlign="center"
-        anchorX="center"
-        anchorY="middle"
-        lineHeight={1.3}
-      >
-        {prediction.title}
-      </Text>
-
-      {/* Core idea — main frame only, see compact prop doc above */}
-      {!compact && (
-        <Text
-          position={[0, -0.08, 0.003]}
-          fontSize={0.048}
-          color="rgba(215,215,228,0.92)"
-          maxWidth={width - 0.1}
-          textAlign="center"
-          anchorX="center"
-          anchorY="middle"
-          lineHeight={1.5}
-        >
-          {prediction.coreIdea}
-        </Text>
-      )}
-
-      {/* Status badge — colored dot + label, single source of truth is
-          PREDICTION_STATUS_META so this always matches the DOM badges. */}
-      <group position={[0, compact ? -0.13 : -0.365, 0.003]}>
-        <mesh position={[compact ? -0.13 : -0.16, 0, 0]}>
-          <circleGeometry args={[compact ? 0.013 : 0.016, 16]} />
-          <meshBasicMaterial color={statusColor} toneMapped={false} />
+      {/* Brass plaque on the column */}
+      <group position={[0, 0.62, 0.121]}>
+        <mesh>
+          <planeGeometry args={[0.2, 0.11]} />
+          <meshStandardMaterial color={GOLD} metalness={0.7} roughness={0.35} />
         </mesh>
-        <Text
-          position={[compact ? -0.1 : -0.12, 0, 0]}
-          fontSize={compact ? 0.034 : 0.038}
-          color={statusColor}
-          letterSpacing={0.16}
-          anchorX="left"
-          anchorY="middle"
-        >
-          {PREDICTION_STATUS_META[prediction.status].label.toUpperCase()}
+        <Text position={[0, 0.02, 0.002]} fontSize={0.019} color={WALNUT} anchorX="center" anchorY="middle" letterSpacing={0.12}>
+          AI PREDICTIONS
+        </Text>
+        <Text position={[0, -0.022, 0.002]} fontSize={0.012} color={WALNUT} anchorX="center" anchorY="middle" letterSpacing={0.16}>
+          TAP THE BOOK TO READ
         </Text>
       </group>
 
-      {/* Date */}
-      <Text
-        position={[0, -(height / 2 - 0.095), 0.003]}
-        fontSize={compact ? 0.032 : 0.036}
-        color="rgba(214,182,102,0.85)"
-        letterSpacing={0.1}
-        anchorX="center"
-        anchorY="middle"
-      >
-        {new Date(prediction.date + "T12:00:00").toLocaleDateString("en-US", {
-          year: "numeric",
-          month: "long",
-        })}
-      </Text>
+      {/* Slanted desk with the book on it (back edge higher, facing the doorway) */}
+      <group position={[0, DESK_Y, 0]} rotation={[TILT, 0, 0]}>
+        <mesh castShadow>
+          <boxGeometry args={[0.66, 0.03, 0.48]} />
+          <meshStandardMaterial color={WALNUT} roughness={0.45} />
+        </mesh>
+        {/* lip that holds the book */}
+        <mesh position={[0, 0.03, 0.235]}>
+          <boxGeometry args={[0.66, 0.03, 0.015]} />
+          <meshStandardMaterial color={GOLD} metalness={0.85} roughness={0.3} />
+        </mesh>
 
-      {/* Always-visible read hint — touch screens never get the hover tooltip */}
-      {compact && (
-        <Text
-          position={[0, -0.25, 0.003]}
-          fontSize={0.027}
-          color="rgba(201,168,76,0.75)"
-          letterSpacing={0.22}
-          anchorX="center"
-          anchorY="middle"
-        >
-          TAP TO READ
-        </Text>
-      )}
+        {/* Soft glow under the book */}
+        <mesh ref={glow} position={[0, 0.016, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[0.7, 0.5]} />
+          <meshBasicMaterial color={GOLD} transparent opacity={0.08} depthWrite={false} toneMapped={false} />
+        </mesh>
 
-      {/* Hover tooltip */}
+        {/* Leather cover */}
+        <mesh position={[0, 0.025, 0]}>
+          <boxGeometry args={[0.6, 0.012, 0.42]} />
+          <meshStandardMaterial color={LEATHER} roughness={0.7} />
+        </mesh>
+
+        {/* Two page blocks, rising slightly from the spine */}
+        {[-1, 1].map((side) => (
+          <group key={side} position={[side * (PAGE_W / 2 + 0.004), 0.031, 0]} rotation={[0, 0, side * 0.07]}>
+            <mesh position={[0, 0.011, 0]}>
+              <boxGeometry args={[PAGE_W, 0.022, PAGE_D]} />
+              <meshStandardMaterial color={PAPER_EDGE} roughness={0.9} />
+            </mesh>
+            <mesh position={[0, 0.0225, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+              <planeGeometry args={[PAGE_W, PAGE_D]} />
+              <meshStandardMaterial color={PAPER} roughness={0.95} emissive={PAPER} emissiveIntensity={0.12} />
+            </mesh>
+          </group>
+        ))}
+
+        {/* Page text, lying on the pages (text "up" points away from the reader) */}
+        <group position={[-(PAGE_W / 2 + 0.004), 0.056, 0]} rotation={[-Math.PI / 2, 0.07, 0]}>
+          <Text position={[0, 0.13, 0]} fontSize={0.013} color={GOLD} letterSpacing={0.3} anchorX="center" anchorY="middle">
+            AI PREDICTIONS
+          </Text>
+          <Text position={[0, 0.07, 0]} fontSize={0.034} color={INK} anchorX="center" anchorY="middle">
+            The Archive
+          </Text>
+          <mesh position={[0, 0.035, 0]}>
+            <planeGeometry args={[0.1, 0.0015]} />
+            <meshBasicMaterial color={GOLD} toneMapped={false} />
+          </mesh>
+          <Text position={[0, 0.0, 0]} fontSize={0.013} color={INK} anchorX="center" anchorY="middle" maxWidth={PAGE_W - 0.06} textAlign="center" lineHeight={1.5}>
+            {`${published.length} ${published.length === 1 ? "prediction" : "predictions"}, dated and tracked`}
+          </Text>
+          <Text position={[0, -0.12, 0]} fontSize={0.011} color="#7a6a52" anchorX="center" anchorY="middle" letterSpacing={0.12}>
+            A NEW ENTRY ON THE 27TH OF EVERY MONTH
+          </Text>
+        </group>
+
+        {latest && (
+          <group position={[PAGE_W / 2 + 0.004, 0.056, 0]} rotation={[-Math.PI / 2, -0.07, 0]}>
+            <Text position={[0, 0.15, 0]} fontSize={0.012} color={GOLD} letterSpacing={0.24} anchorX="center" anchorY="middle">
+              {`LATEST · NO. ${latest.id}`}
+            </Text>
+            <Text position={[0, 0.1, 0]} fontSize={0.024} color={INK} anchorX="center" anchorY="middle" maxWidth={PAGE_W - 0.05} textAlign="center" lineHeight={1.25}>
+              {latest.title}
+            </Text>
+            <Text position={[0, 0.0, 0]} fontSize={0.0125} color="#4a3d2c" anchorX="center" anchorY="middle" maxWidth={PAGE_W - 0.06} textAlign="center" lineHeight={1.55}>
+              {trim(latest.coreIdea, 140)}
+            </Text>
+            <group position={[0, -0.1, 0]}>
+              <mesh position={[-0.05, 0, 0]}>
+                <circleGeometry args={[0.006, 16]} />
+                <meshBasicMaterial color={statusColor} toneMapped={false} />
+              </mesh>
+              <Text position={[-0.038, 0, 0]} fontSize={0.011} color={statusColor} letterSpacing={0.16} anchorX="left" anchorY="middle">
+                {PREDICTION_STATUS_META[latest.status].label.toUpperCase()}
+              </Text>
+            </group>
+            <Text position={[0, -0.155, 0]} fontSize={0.011} color={GOLD} letterSpacing={0.24} anchorX="center" anchorY="middle">
+              TAP TO READ
+            </Text>
+          </group>
+        )}
+
+        {/* Red ribbon marker over the front edge */}
+        <mesh position={[0.02, 0.058, PAGE_D / 2 - 0.02]} rotation={[-Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[0.014, 0.09]} />
+          <meshStandardMaterial color="#8c1f24" roughness={0.6} side={THREE.DoubleSide} />
+        </mesh>
+      </group>
+
+      {/* Light on the book */}
+      <SpotLightWithTarget
+        position={[0, ALCOVE_HEIGHT - 0.2, 0.7]}
+        targetPosition={[0, BOOK_HEIGHT, 0]}
+        intensity={26}
+        angle={0.42}
+        penumbra={0.65}
+        distance={6}
+        castShadow={false}
+        color="#ffeedd"
+      />
+
       {hovered && (
-        <Html position={[0, height / 2 + 0.2, 0.01]} center style={{ pointerEvents: "none" }}>
-          <div
-            style={{
-              background: "rgba(12,10,8,0.92)",
-              border: "1px solid rgba(201,168,76,0.45)",
-              borderRadius: "6px",
-              padding: "6px 14px",
-              whiteSpace: "nowrap",
-            }}
-          >
-            <div
-              style={{
-                color: "#c9a84c",
-                fontSize: "11px",
-                fontWeight: 600,
-                letterSpacing: "0.06em",
-              }}
-            >
-              Click to read
-            </div>
+        <Html position={[0, BOOK_HEIGHT + 0.35, 0]} center style={{ pointerEvents: "none" }}>
+          <div style={{ background: "rgba(12,10,8,0.92)", border: "1px solid rgba(201,168,76,0.45)", borderRadius: 6, padding: "6px 14px", whiteSpace: "nowrap", color: "#c9a84c", fontSize: 11, fontWeight: 600, letterSpacing: "0.06em" }}>
+            Open the book
           </div>
         </Html>
       )}
-
-      {/* Clickable hit area */}
-      <mesh
-        position={[0, 0, 0.012]}
-        onPointerOver={(e) => {
-          e.stopPropagation();
-          setHovered(true);
-          document.body.style.cursor = "pointer";
-        }}
-        onPointerOut={() => {
-          setHovered(false);
-          document.body.style.cursor = "default";
-        }}
-        onClick={(e) => {
-          e.stopPropagation();
-          onSelect(prediction.slug);
-        }}
-        visible={false}
-      >
-        <planeGeometry args={[width + 0.1, height + 0.1]} />
-        <meshBasicMaterial transparent opacity={0.001} depthWrite={false} />
-      </mesh>
-
-      {/* Ceiling spotlight */}
-      {light && (
-        <SpotLightWithTarget
-          position={[position[0], ALCOVE_HEIGHT - 0.2, position[2] + 0.5]}
-          targetPosition={[position[0], position[1], position[2]]}
-          intensity={20}
-          angle={0.42}
-          penumbra={0.6}
-          distance={8}
-          castShadow={false}
-          color="#ffeedd"
-        />
-      )}
-
-      {/* Brass category plaque */}
-      <group position={[0, -(height / 2) - 0.068, 0.005]}>
-        <mesh>
-          <boxGeometry args={[Math.max(0.76, width * 0.86), 0.076, 0.01]} />
-          <meshStandardMaterial color="#c9a84c" metalness={0.85} roughness={0.15} />
-        </mesh>
-        <Text
-          position={[0, 0, 0.007]}
-          fontSize={0.028}
-          color="#1a1108"
-          anchorX="center"
-          anchorY="middle"
-          letterSpacing={0.07}
-          maxWidth={Math.max(0.72, width * 0.82)}
-          textAlign="center"
-        >
-          {prediction.category.toUpperCase()}
-        </Text>
-      </group>
     </group>
   );
 }
@@ -282,10 +237,11 @@ function PredictionFrame({
 // ── Wing component ────────────────────────────────────────────────────────────
 
 interface PredictionsWingProps {
-  onSelectPrediction: (slug: string) => void;
+  /** Opens the predictions book reader. */
+  onOpenBook: () => void;
 }
 
-export default function PredictionsWing({ onSelectPrediction }: PredictionsWingProps) {
+export default function PredictionsWing({ onOpenBook }: PredictionsWingProps) {
   const floorTex = useTexture("/images/gallery/floor.jpg");
   const ceilingTex = useTexture("/images/gallery/ceiling.jpg");
   const wallTex = useTexture("/images/gallery/wall.jpg");
@@ -386,55 +342,24 @@ export default function PredictionsWing({ onSelectPrediction }: PredictionsWingP
         />
       </mesh>
 
-      {/* ── Prediction boards — one per published prediction ── */}
-      {/* Every published prediction gets its own board, numbered left to
-          right as you walk in (see predictionsLayout.ts for the slot order).
-          All boards share one size and the large-type compact layout so they
-          read at a distance on a phone; the full text opens on tap, and the
-          wing's PredictionsMap walks you up to any board. */}
-      {(() => {
-        const published = getPublishedPredictions();
-        const slots = getBoardSlots(published.length);
-        return slots.map((slot, i) => (
-          <PredictionFrame
-            key={published[i].slug}
-            position={slot.position}
-            rotation={slot.rotation}
-            prediction={published[i]}
-            onSelect={onSelectPrediction}
-            width={BOARD_WIDTH}
-            height={BOARD_HEIGHT}
-            compact
-            light={false}
-          />
-        ));
-      })()}
+      {/* ── The book: every prediction, on a lectern in the middle ── */}
+      <PredictionBookLectern onOpen={onOpenBook} />
 
-      {/* One wash light per wall instead of one per board */}
+      {/* Title on the back wall, behind the lectern */}
+      <TitleWall
+        position={[ALCOVE_CX, 1.62, ALCOVE_Z_MIN + 0.012]}
+        rotationY={0}
+        title="AI PREDICTIONS"
+        theme="A Living Archive"
+        note="Where AI is taking us, written down and dated so it can be checked. Each prediction is tracked as the evidence comes in, from watching to confirmed. A new entry is added on the 27th of every month."
+        width={2.4}
+      />
+
+      {/* Wash light on the back wall */}
       <SpotLightWithTarget
         position={[ALCOVE_CX, ALCOVE_HEIGHT - 0.2, ALCOVE_Z_MIN + 1.6]}
         targetPosition={[ALCOVE_CX, 1.9, ALCOVE_Z_MIN]}
-        intensity={30}
-        angle={0.95}
-        penumbra={0.6}
-        distance={8}
-        castShadow={false}
-        color="#ffeedd"
-      />
-      <SpotLightWithTarget
-        position={[ALCOVE_X_MIN + 1.6, ALCOVE_HEIGHT - 0.2, ALCOVE_CZ]}
-        targetPosition={[ALCOVE_X_MIN, 1.9, ALCOVE_CZ]}
-        intensity={26}
-        angle={0.95}
-        penumbra={0.6}
-        distance={8}
-        castShadow={false}
-        color="#ffeedd"
-      />
-      <SpotLightWithTarget
-        position={[ALCOVE_X_MAX - 1.6, ALCOVE_HEIGHT - 0.2, ALCOVE_CZ]}
-        targetPosition={[ALCOVE_X_MAX, 1.9, ALCOVE_CZ]}
-        intensity={26}
+        intensity={24}
         angle={0.95}
         penumbra={0.6}
         distance={8}
@@ -443,7 +368,7 @@ export default function PredictionsWing({ onSelectPrediction }: PredictionsWingP
       />
 
       {/* Accent frame — inside the door wall, left of the doorway (the side
-          walls now hold prediction boards). Mounted 4cm off the wall: at
+          walls are left bare). Mounted 4cm off the wall: at
           1.5cm its gold backing board poked through to the corridor side,
           showing as a bare gold rectangle beside the doorway from Gallery II. */}
       <group position={[LEFT_SEG_CX, 1.85, ALCOVE_Z_MAX - 0.04]} rotation={[0, Math.PI, 0]}>

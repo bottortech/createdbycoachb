@@ -4,6 +4,8 @@
 // checked with simple arithmetic is both correct and effectively free
 // compared to what already stressed the GPU on weak hardware.
 
+import { LECTERN, LECTERN_FOOTPRINT } from "@/components/r3f/predictionsLayout";
+
 export interface BoxCollider {
   minX: number;
   maxX: number;
@@ -100,6 +102,8 @@ const LOW_OBSTACLES: BoxCollider[] = [
   footprint(-17.6, GZ, 0.62, 0.62, "vitrine: ladi luck card"),
   // (The gallery guard moves, so he isn't listed here — see guardPatrol.ts.)
   footprint(-9.5, GZ, 0.85, 0.85, "memorial pendant vitrine"), // 0.55m pedestal at 1.4x scale, + margin
+  // AI Predictions book lectern (predictionsLayout.ts; ~1.1m tall)
+  footprint(LECTERN.x, LECTERN.z, LECTERN_FOOTPRINT.width, LECTERN_FOOTPRINT.depth, "predictions book lectern"),
 ];
 
 /** Ground-level colliders for the walkable character (WASD/joystick, free mode). */

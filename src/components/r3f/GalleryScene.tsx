@@ -19,10 +19,9 @@ import {
   TRIBUTE_PHOTO,
 } from "./TributeRoom";
 import ProjectModal, { Project } from "../gallery/ProjectModal";
-import PredictionModal from "../PredictionModal";
+import PredictionBook from "../PredictionBook";
 import CertificationBadges from "../CertificationBadges";
 import { getPublishedPredictions } from "@/data/predictions";
-import type { PredictionMeta } from "@/types/prediction";
 import GalleryOverlayPanel from "./GalleryOverlayPanel";
 import GalleryMap from "./GalleryMap";
 import TechVaultMap from "./TechVaultMap";
@@ -30,7 +29,7 @@ import PredictionsMap from "./PredictionsMap";
 import TestimonialProjector from "../sections/TestimonialProjector";
 import CharacterController, { CharacterOutState } from "./CharacterController";
 import ThirdPersonCamera, { type CameraFraming } from "./ThirdPersonCamera";
-import { getBoardSlots, getBoardView } from "./predictionsLayout";
+import { LECTERN_VIEW } from "./predictionsLayout";
 import MobileControls from "./MobileControls";
 import FPSMeter from "./FPSMeter";
 import { LightPool, lightPoolStats } from "./LightPool";
@@ -171,7 +170,8 @@ export default function GalleryScene() {
 
   const [entered, setEntered] = useState(false);
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
-  const [selectedPrediction, setSelectedPrediction] = useState<PredictionMeta | null>(null);
+  // Open spread of the AI Predictions book (0 = contents), null when closed.
+  const [bookSpread, setBookSpread] = useState<number | null>(null);
   const [activePanel, setActivePanel] = useState<PanelType>(null);
   const [musicPlaying, setMusicPlaying] = useState(false);
   // Starts in manual; user opts into guided via the map or toggle.
@@ -418,7 +418,7 @@ export default function GalleryScene() {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const portalReturnStop = useRef<number>(PORTAL_STOP);
   const snapRef = useRef(false);
-  const anyOverlayOpen = !!selectedProject || !!selectedPrediction || !!activePanel || mapOpen;
+  const anyOverlayOpen = !!selectedProject || bookSpread !== null || !!activePanel || mapOpen;
 
   // --- Third-person character -------------------------------------------
   // Proxy object: whenever a scripted move (guided tour / next-prev / map
@@ -804,23 +804,21 @@ export default function GalleryScene() {
 
   // AI Predictions Wing state — mirrors insideVault/TechVaultMap above.
   // Individual predictions never get their own STOPS entry (that clutters
-  // the main nav worse every month) — the wing's own map lists all of them
-  // directly, and picking one opens the modal in place rather than moving
-  // the camera to a dedicated position per prediction.
+  // the main nav worse every month): they all live in the one book on the
+  // wing's lectern, and the wing's own map opens it at any prediction.
   const insidePredictionsWing =
     currentLabel === "AI Predictions Wing" || currentLabel === "__predictions_alcove";
-  const handleSelectPrediction = useCallback((slug: string) => {
-    const published = getPublishedPredictions();
-    const idx = published.findIndex((p) => p.slug === slug);
-    // Walk the visitor up to that prediction's board (same slot order the
-    // wing uses), so closing the modal leaves them looking right at it.
-    const slot = idx >= 0 ? getBoardSlots(published.length)[idx] : undefined;
-    if (slot) {
-      const v = getBoardView(slot);
-      placeAvatar(v.avatar, v.facing, { camera: v.camera, look: v.look });
-    }
-    setSelectedPrediction(idx >= 0 ? published[idx] : null);
-  }, [placeAvatar]);
+  // Walk the visitor up to the lectern and open the book (at the contents,
+  // or at one prediction's spread), so closing it leaves them at the book.
+  const openPredictionBook = useCallback(
+    (slug?: string) => {
+      placeAvatar(LECTERN_VIEW.avatar, LECTERN_VIEW.facing, { camera: LECTERN_VIEW.camera, look: LECTERN_VIEW.look });
+      const idx = slug ? getPublishedPredictions().findIndex((p) => p.slug === slug) : -1;
+      setBookSpread(idx >= 0 ? idx + 1 : 0);
+    },
+    [placeAvatar]
+  );
+  const handleSelectPrediction = useCallback((slug: string) => openPredictionBook(slug), [openPredictionBook]);
   const handlePredictionsWingReturn = useCallback(() => {
     setMode("manual");
     setDirectSnap(null);
@@ -1235,7 +1233,7 @@ export default function GalleryScene() {
       // E (or e) opens the maze when standing near its painting. The gallery
       // map is only a side panel, so it doesn't block this (it closes on the
       // way in); detail cards and panels still do.
-      if ((e.key === "e" || e.key === "E") && portalReady && !selectedProject && !selectedPrediction && !activePanel && !portalActive) {
+      if ((e.key === "e" || e.key === "E") && portalReady && !selectedProject && bookSpread === null && !activePanel && !portalActive) {
         e.preventDefault();
         enterMaze();
         return;
@@ -1259,7 +1257,7 @@ export default function GalleryScene() {
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("keyup", onKeyUp);
     return () => { window.removeEventListener("keydown", onKeyDown); window.removeEventListener("keyup", onKeyUp); clearHold(); };
-  }, [anyOverlayOpen, entered, stepTour, maze, portalActive, portalStage, portalReady, handlePortalExit, enterMaze, selectedProject, selectedPrediction, activePanel]);
+  }, [anyOverlayOpen, entered, stepTour, maze, portalActive, portalStage, portalReady, handlePortalExit, enterMaze, selectedProject, bookSpread, activePanel]);
 
   // Dev panel's prev/next buttons
   const goNext = () => stepTour(1);
@@ -1336,7 +1334,7 @@ export default function GalleryScene() {
             onHireMe={() => setActivePanel("commission")}
             onTributePortalClick={handleTributePortalClick}
             onTributeBenchClick={handleTributeBenchClick}
-            onSelectPrediction={handleSelectPrediction}
+            onOpenPredictionBook={openPredictionBook}
             characterStateRef={characterStateRef}
           />
         </SafeLoad>
@@ -2543,8 +2541,8 @@ export default function GalleryScene() {
       {/* Project Modal */}
       <ProjectModal project={selectedProject} onClose={() => setSelectedProject(null)} />
 
-      {/* Prediction Modal */}
-      <PredictionModal prediction={selectedPrediction} onClose={() => setSelectedPrediction(null)} />
+      {/* AI Predictions book (opened from the lectern in the wing) */}
+      <PredictionBook spread={bookSpread} onSpreadChange={setBookSpread} onClose={() => setBookSpread(null)} />
 
       {/* Overlay Panels */}
       <GalleryOverlayPanel open={activePanel === "enterprise"} onClose={() => setActivePanel(null)} label="Enterprise Hall" title="Bottor Technologies Inc.">
