@@ -197,6 +197,27 @@ export function HomeFooter({ year }: { year: number | null }) {
           >
             Bottor Technologies Inc.
           </a>
+          {/* Credit required by the cap model's CC-BY license (gallery character). */}
+          <p className="mt-2 text-[11px] text-gallery-muted/70">
+            Gallery cap model: &ldquo;Baseball cap&rdquo; by Poly by Google (
+            <a
+              href="https://creativecommons.org/licenses/by/3.0/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline decoration-white/20 underline-offset-2 hover:text-gallery-accent"
+            >
+              CC-BY
+            </a>
+            ) via{" "}
+            <a
+              href="https://poly.pizza/m/aaC5GgcWEhM"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline decoration-white/20 underline-offset-2 hover:text-gallery-accent"
+            >
+              Poly Pizza
+            </a>
+          </p>
         </div>
       </Container>
     </footer>
