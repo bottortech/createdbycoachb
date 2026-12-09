@@ -6,6 +6,7 @@ import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import * as SkeletonUtils from "three/examples/jsm/utils/SkeletonUtils.js";
 import { PLAYER_CAP_NAME, useCharacterObject } from "./CharacterModel";
+import { CAP_ON_HEAD, makePeakedCap } from "./peakedCap";
 import { ACTIVE_CHARACTER, prepareCharacter } from "./characters";
 import { ANIMATIONS_PATH, retargetClip, stripHipsRootMotion } from "./AnimationController";
 import type { CharacterOutState } from "./CharacterController";
@@ -47,26 +48,6 @@ function uniformTexture(src: THREE.Texture): THREE.Texture {
   return tex;
 }
 
-/** Peaked guard cap with a gold badge, built in meters (caller scales it
- *  into the head bone's units). */
-function makeCap(): THREE.Group {
-  const navy = new THREE.MeshStandardMaterial({ color: "#1b2540", roughness: 0.6 });
-  const black = new THREE.MeshStandardMaterial({ color: "#0c0c10", roughness: 0.4 });
-  const gold = new THREE.MeshStandardMaterial({ color: "#c9a24e", metalness: 0.85, roughness: 0.3 });
-  const cap = new THREE.Group();
-  const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.118, 0.105, 0.085, 24), navy);
-  crown.position.y = 0.04;
-  const band = new THREE.Mesh(new THREE.CylinderGeometry(0.107, 0.107, 0.03, 24), black);
-  band.position.y = 0.005;
-  const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.01, 20, 1, false, -Math.PI / 2, Math.PI), black);
-  brim.scale.set(1.3, 1, 1);
-  brim.position.set(0, -0.004, 0.08);
-  const badge = new THREE.Mesh(new THREE.CircleGeometry(0.018, 6), gold);
-  badge.position.set(0, 0.04, 0.115);
-  cap.add(crown, band, brim, badge);
-  return cap;
-}
-
 // Ground speed the walk clip looks natural at (CharacterController's pace).
 const WALK_CLIP_SPEED = 1.7;
 const GUARD_WALK_SPEED = 1.0; // guardPatrol's pace
@@ -101,9 +82,9 @@ export default function GalleryGuard({ characterStateRef }: { characterStateRef?
     const playerCap = head?.getObjectByName(PLAYER_CAP_NAME);
     playerCap?.parent?.remove(playerCap);
     if (head) {
-      const cap = makeCap();
+      const cap = makePeakedCap({ crown: "#1b2540", trim: "#0c0c10", badge: "#c9a24e" });
       cap.scale.setScalar(1 / scale);
-      cap.position.set(0, 0.165 / scale, 0.012 / scale);
+      cap.position.set(CAP_ON_HEAD[0] / scale, CAP_ON_HEAD[1] / scale, CAP_ON_HEAD[2] / scale);
       head.add(cap);
     }
     return { g, made };

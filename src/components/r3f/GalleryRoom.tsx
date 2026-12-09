@@ -30,7 +30,7 @@ import GalleryThree, { G3_X_MIN, G3_X_MAX } from "./GalleryThree";
 import WallTrim, { CeilingBeams } from "./WallTrim";
 import SafeLoad from "./SafeLoad";
 import { Doorway, GrandOpening, HangingSign, PolishedFloorMaterial, ROOM_WALLS } from "./Architecture";
-import { TitleWall, Bench, VelvetRope, Vitrine, EntranceTitle, FloorPlan, WallSeam } from "./MuseumPieces";
+import { TitleWall, Bench, VelvetRope, EntranceTitle, FloorPlan, WallSeam } from "./MuseumPieces";
 import GalleryGuard from "./GalleryGuard";
 import { GALLERY_TITLES } from "./galleryTitles";
 import HiddenLetter from "./HiddenLetter";
@@ -46,6 +46,7 @@ import TributeRoom from "./TributeRoom";
 import TributeMedallion from "./TributeMedallion";
 import TechVault from "./TechVault";
 import { LECTERN_VIEW } from "./predictionsLayout";
+import DoubleDoors from "./DoubleDoors";
 const PredictionsWing = dynamic(() => import("./PredictionsWing"), { ssr: false });
 
 /* ------------------------------------------------------------------ */
@@ -1456,15 +1457,6 @@ export default function GalleryRoom({
       <Bench position={[-1.25, 12.6]} />
       {/* Velvet rope around the goat (footprint in collision.ts) */}
       <VelvetRope x0={9.15} x1={10.85} z0={GZ - 0.65} z1={GZ + 0.65} />
-      {/* The printed Ladi Luck card in a case at Gallery II's west end */}
-      <SafeLoad label="vitrine ladi luck">
-        <Vitrine
-          position={[-17.6, GZ]}
-          image="/images/loyalty-ladiluck-physical.png"
-          label="LADI LUCK · Printed loyalty card"
-          onSelect={() => onSelectProject(getProject("ladi-luck-loyalty"))}
-        />
-      </SafeLoad>
       {/* A guard on patrol, stopping in front of each gallery and side room
           (route and posts in src/lib/guardPatrol.ts) */}
       <SafeLoad label="guard">
@@ -1475,6 +1467,9 @@ export default function GalleryRoom({
           opening, and matching wing signs. */}
       <Doorway x0={-3.5} x1={-1.5} z={GZ - GW} wallTex={wallTex} color={ROOM_WALLS.galleryII} />
       <Doorway x0={3} x1={5} z={GZ - GW} wallTex={wallTex} color={ROOM_WALLS.main} />
+      {/* Double doors into the two side rooms; they open as the visitor walks up */}
+      <DoubleDoors x0={-3.5} x1={-1.5} z={GZ - GW} characterStateRef={characterStateRef} />
+      <DoubleDoors x0={3} x1={5} z={GZ - GW} characterStateRef={characterStateRef} />
       <GrandOpening x0={G3_X_MIN} x1={G3_X_MAX} z={GZ + GW} />
       <SafeLoad label="sign gallery-iii"><HangingSign src="/images/signs/gallery-iii.png" position={[(G3_X_MIN + G3_X_MAX) / 2, 2.98, GZ + GW]} rotationY={Math.PI} width={1.5} /></SafeLoad>
       <SafeLoad label="sign gallery-ii"><HangingSign src="/images/signs/gallery-ii.png" position={[-4.6, 3.05, GZ]} rotationY={Math.PI / 2} width={1.5} /></SafeLoad>

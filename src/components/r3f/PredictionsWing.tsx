@@ -367,43 +367,6 @@ export default function PredictionsWing({ onOpenBook }: PredictionsWingProps) {
         color="#ffeedd"
       />
 
-      {/* Accent frame — inside the door wall, left of the doorway (the side
-          walls are left bare). Mounted 4cm off the wall: at
-          1.5cm its gold backing board poked through to the corridor side,
-          showing as a bare gold rectangle beside the doorway from Gallery II. */}
-      <group position={[LEFT_SEG_CX, 1.85, ALCOVE_Z_MAX - 0.04]} rotation={[0, Math.PI, 0]}>
-        <mesh position={[0, 0, -0.014]}>
-          <boxGeometry args={[1.2, 0.85, 0.014]} />
-          <meshStandardMaterial color="#c9a84c" metalness={0.7} roughness={0.3} />
-        </mesh>
-        <mesh>
-          <planeGeometry args={[1.1, 0.75]} />
-          <meshStandardMaterial color="#06060e" />
-        </mesh>
-        <Text
-          position={[0, 0.1, 0.003]}
-          fontSize={0.054}
-          color="rgba(212,184,120,0.85)"
-          letterSpacing={0.28}
-          anchorX="center"
-          anchorY="middle"
-        >
-          DIGITAL MUSEUM
-        </Text>
-        <Text
-          position={[0, -0.06, 0.003]}
-          fontSize={0.042}
-          color="rgba(200,208,228,0.6)"
-          letterSpacing={0.12}
-          textAlign="center"
-          anchorX="center"
-          anchorY="middle"
-          maxWidth={1.0}
-        >
-          Of Ideas
-        </Text>
-      </group>
-
       {/* ── Ceiling spotlights ── */}
       {[-2.5].map((x, i) => (
         <group key={`pw-sp-${i}`}>

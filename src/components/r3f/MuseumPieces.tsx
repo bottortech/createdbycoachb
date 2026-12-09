@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useMemo } from "react";
-import { Text, useTexture } from "@react-three/drei";
+import { Text } from "@react-three/drei";
 import * as THREE from "three";
 
-// "Museum Pass" furnishings: title walls, benches, the velvet rope, a
-// display vitrine, the entrance title and the floor plan. Positions are
+// "Museum Pass" furnishings: title walls, benches, the velvet rope, the
+// entrance title and the floor plan. Positions are
 // world coordinates; each piece's footprint is mirrored in
 // src/lib/collision.ts so walking and the tour route around it.
 
@@ -120,88 +120,6 @@ export function VelvetRope({ x0, x1, z0, z1 }: { x0: number; x1: number; z0: num
         <mesh key={i} geometry={g}>
           <meshStandardMaterial color="#7a0f1c" roughness={0.85} />
         </mesh>
-      ))}
-    </group>
-  );
-}
-
-/** Marks a loaded image texture as sRGB (outside the component: it mutates). */
-function markSrgb(tex: THREE.Texture) {
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.needsUpdate = true;
-}
-
-/** Glass display case on a walnut plinth, showing an image on a small
- *  angled stand (e.g. a printed card), with a brass label. Clickable. */
-export function Vitrine({
-  position,
-  image,
-  imageAspect = 1.5,
-  label,
-  onSelect,
-}: {
-  position: [number, number];
-  image: string;
-  imageAspect?: number;
-  label: string;
-  onSelect?: () => void;
-}) {
-  const tex = useTexture(image);
-  useEffect(() => markSrgb(tex), [tex]);
-  const W = 0.6;
-  const PH = 0.9; // plinth height
-  const GH = 0.5; // glass height
-  const cardW = 0.42;
-  return (
-    <group
-      position={[position[0], 0, position[1]]}
-      onClick={(e) => {
-        e.stopPropagation();
-        onSelect?.();
-      }}
-      onPointerOver={() => onSelect && (document.body.style.cursor = "pointer")}
-      onPointerOut={() => (document.body.style.cursor = "default")}
-    >
-      <mesh position={[0, PH / 2, 0]} castShadow>
-        <boxGeometry args={[W, PH, W]} />
-        <meshStandardMaterial color={WALNUT} roughness={0.5} />
-      </mesh>
-      <mesh position={[0, PH + 0.006, 0]}>
-        <boxGeometry args={[W + 0.02, 0.012, W + 0.02]} />
-        <meshStandardMaterial color={GOLD} metalness={0.85} roughness={0.3} />
-      </mesh>
-      {/* card on a tilted stand */}
-      <group position={[0, PH + 0.13, 0]} rotation={[-0.35, 0, 0]}>
-        <mesh>
-          <planeGeometry args={[cardW, cardW / imageAspect]} />
-          <meshStandardMaterial map={tex} roughness={0.6} emissive="#ffffff" emissiveMap={tex} emissiveIntensity={0.25} />
-        </mesh>
-      </group>
-      {/* glass case */}
-      <mesh position={[0, PH + GH / 2 + 0.012, 0]}>
-        <boxGeometry args={[W, GH, W]} />
-        <meshPhysicalMaterial color="#dfeff2" transparent opacity={0.14} roughness={0.05} metalness={0} depthWrite={false} />
-      </mesh>
-      {/* brass edges on the glass */}
-      {[-1, 1].map((sx) =>
-        [-1, 1].map((sz) => (
-          <mesh key={`${sx}${sz}`} position={[sx * W / 2, PH + GH / 2 + 0.012, sz * W / 2]}>
-            <boxGeometry args={[0.012, GH, 0.012]} />
-            <meshStandardMaterial color={GOLD} metalness={0.85} roughness={0.3} />
-          </mesh>
-        ))
-      )}
-      {/* label on the plinth's corridor-facing sides */}
-      {[0, Math.PI].map((r) => (
-        <group key={r} rotation={[0, r, 0]}>
-          <mesh position={[0, PH - 0.16, W / 2 + 0.004]}>
-            <planeGeometry args={[0.44, 0.1]} />
-            <meshStandardMaterial color={GOLD} metalness={0.7} roughness={0.35} />
-          </mesh>
-          <Text position={[0, PH - 0.16, W / 2 + 0.008]} fontSize={0.03} color={WALNUT} anchorX="center" anchorY="middle" maxWidth={0.4} textAlign="center">
-            {label}
-          </Text>
-        </group>
       ))}
     </group>
   );

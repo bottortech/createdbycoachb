@@ -98,10 +98,14 @@ const LOW_OBSTACLES: BoxCollider[] = [
   footprint(-13.25, GZ, 1.6, 0.45, "bench: gallery II"),
   footprint(12.4, GZ, 1.6, 0.45, "bench: main gallery"),
   footprint(-1.25, 12.6, 1.6, 0.45, "bench: gallery III"),
-  // Ladi Luck card vitrine (0.6m plinth + glass, 1.45m tall)
-  footprint(-17.6, GZ, 0.62, 0.62, "vitrine: ladi luck card"),
   // (The gallery guard moves, so he isn't listed here — see guardPatrol.ts.)
   footprint(-9.5, GZ, 0.85, 0.85, "memorial pendant vitrine"), // 0.55m pedestal at 1.4x scale, + margin
+  // Side-room double doors, open: each leaf lies along its doorway's edge,
+  // 1m into the room (DoubleDoors.tsx). Predictions Wing, then Tech Vault.
+  footprint(-3.5 + 0.055, -4.5, 0.07, 1.0, "predictions wing door (west leaf)"),
+  footprint(-1.5 - 0.055, -4.5, 0.07, 1.0, "predictions wing door (east leaf)"),
+  footprint(3 + 0.055, -4.5, 0.07, 1.0, "tech vault door (west leaf)"),
+  footprint(5 - 0.055, -4.5, 0.07, 1.0, "tech vault door (east leaf)"),
   // AI Predictions book lectern (predictionsLayout.ts; ~1.1m tall)
   footprint(LECTERN.x, LECTERN.z, LECTERN_FOOTPRINT.width, LECTERN_FOOTPRINT.depth, "predictions book lectern"),
 ];
