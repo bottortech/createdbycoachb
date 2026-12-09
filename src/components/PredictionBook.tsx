@@ -7,7 +7,7 @@ import { getPublishedPredictions } from "@/data/predictions";
 import { PREDICTION_STATUS_META, type PredictionMeta } from "@/types/prediction";
 
 // The AI Predictions book: the reader that opens from the book on the lectern
-// in the gallery's AI Predictions Wing. Spread 0 is the title page and the
+// in the gallery's Main Gallery. Spread 0 is the title page and the
 // contents; each prediction after that gets one spread (the idea on the left,
 // its framework and examples on the right). On a phone the two pages of a
 // spread stack into one scrolling page.

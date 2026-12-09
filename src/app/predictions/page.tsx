@@ -71,7 +71,7 @@ export default function PredictionsPage() {
               color: "rgba(201,168,76,0.5)",
             }}
           >
-            AI Predictions Wing
+            Living Archive
           </span>
         </Container>
       </nav>

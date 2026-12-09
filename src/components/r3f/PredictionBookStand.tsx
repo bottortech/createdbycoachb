@@ -1,39 +1,13 @@
 "use client";
 
-import { useRef, useState, useLayoutEffect } from "react";
+import { useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
-import { useTexture, Text, Html } from "@react-three/drei";
+import { Text, Html } from "@react-three/drei";
 import * as THREE from "three";
-import { tile } from "./tiledTexture";
-import { PolishedFloorMaterial } from "./Architecture";
-import { PooledPointLight } from "./LightPool";
 import { getPublishedPredictions } from "@/data/predictions";
 import { PREDICTION_STATUS_META } from "@/types/prediction";
 import SpotLightWithTarget from "./SpotLightWithTarget";
-import { BOOK_HEIGHT, LECTERN } from "./predictionsLayout";
-import { TitleWall } from "./MuseumPieces";
-
-// South-facing alcove off the Gallery II / main gallery south wall at z=-4.
-// Doorway cut into the south wall at x=-3.5..-1.5.
-// Room occupies x=-5..0, z=-9..-4 (5 × 5 units).
-const ALCOVE_X_MIN = -5;
-const ALCOVE_X_MAX = 0;
-const ALCOVE_Z_MIN = -9; // back wall
-const ALCOVE_Z_MAX = -4; // doorway / shared with gallery south wall
-const ALCOVE_HEIGHT = 3.6;
-const ALCOVE_CX = (ALCOVE_X_MIN + ALCOVE_X_MAX) / 2; // -2.5
-const ALCOVE_CZ = (ALCOVE_Z_MIN + ALCOVE_Z_MAX) / 2; // -6.5
-const ALCOVE_W = ALCOVE_X_MAX - ALCOVE_X_MIN;         // 5
-const ALCOVE_D = ALCOVE_Z_MAX - ALCOVE_Z_MIN;         // 5
-
-const DOOR_X_MIN = -3.5;
-const DOOR_X_MAX = -1.5;
-
-// Door-side wall (interior) left/right segment widths
-const LEFT_SEG_W = DOOR_X_MIN - ALCOVE_X_MIN;           // 1.5
-const LEFT_SEG_CX = (ALCOVE_X_MIN + DOOR_X_MIN) / 2;   // -4.25
-const RIGHT_SEG_W = ALCOVE_X_MAX - DOOR_X_MAX;           // 1.5
-const RIGHT_SEG_CX = (DOOR_X_MAX + ALCOVE_X_MAX) / 2;  // -0.75
+import { BOOK_HEIGHT, LECTERN, LECTERN_ROTATION_Y } from "./predictionsLayout";
 
 // ── The book on its lectern ───────────────────────────────────────────────────
 
@@ -54,7 +28,7 @@ function trim(text: string, max: number) {
 /** A walnut reading lectern with the open AI Predictions book on its slanted
  *  top: the title page on the left, the newest prediction on the right.
  *  Faces +z (the doorway). Clicking anywhere on it opens the reader. */
-function PredictionBookLectern({ onOpen }: { onOpen: () => void }) {
+export default function PredictionBookStand({ onOpen }: { onOpen: () => void }) {
   const [hovered, setHovered] = useState(false);
   const glow = useRef<THREE.Mesh>(null);
   const published = getPublishedPredictions();
@@ -74,6 +48,7 @@ function PredictionBookLectern({ onOpen }: { onOpen: () => void }) {
   return (
     <group
       position={[LECTERN.x, 0, LECTERN.z]}
+      rotation={[0, LECTERN_ROTATION_Y, 0]}
       onClick={(e) => {
         e.stopPropagation();
         onOpen();
@@ -213,7 +188,7 @@ function PredictionBookLectern({ onOpen }: { onOpen: () => void }) {
 
       {/* Light on the book */}
       <SpotLightWithTarget
-        position={[0, ALCOVE_HEIGHT - 0.2, 0.7]}
+        position={[0, 3.4, 0.7]}
         targetPosition={[0, BOOK_HEIGHT, 0]}
         intensity={26}
         angle={0.42}
@@ -230,152 +205,6 @@ function PredictionBookLectern({ onOpen }: { onOpen: () => void }) {
           </div>
         </Html>
       )}
-    </group>
-  );
-}
-
-// ── Wing component ────────────────────────────────────────────────────────────
-
-interface PredictionsWingProps {
-  /** Opens the predictions book reader. */
-  onOpenBook: () => void;
-}
-
-export default function PredictionsWing({ onOpenBook }: PredictionsWingProps) {
-  const floorTex = useTexture("/images/gallery/floor.jpg");
-  const ceilingTex = useTexture("/images/gallery/ceiling.jpg");
-  const wallTex = useTexture("/images/gallery/wall.jpg");
-  const bannerTex = useTexture("/images/ai-predictions.png");
-
-  useLayoutEffect(() => {
-    bannerTex.colorSpace = THREE.SRGBColorSpace;
-  }, [bannerTex]);
-
-  const wc = "#9a9690";
-
-  return (
-    <group>
-      {/* ── Lighting ── */}
-      {/* Its ambient light (0.28) lives in GalleryRoom: ambient light is
-          scene-wide, so it must stay on when this alcove is hidden. */}
-      <PooledPointLight
-        position={[ALCOVE_CX, ALCOVE_HEIGHT - 0.3, ALCOVE_CZ]}
-        intensity={3.5}
-        distance={10}
-        color="#ffd9a8"
-      />
-      {/* Cool intellectual accent */}
-      <PooledPointLight
-        position={[ALCOVE_CX, 1.5, ALCOVE_Z_MIN + 0.5]}
-        intensity={1.2}
-        distance={5}
-        color="#a8b8e0"
-      />
-
-      {/* ── Floor ── */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[ALCOVE_CX, 0.001, ALCOVE_CZ]}>
-        <planeGeometry args={[ALCOVE_W, ALCOVE_D]} />
-        <PolishedFloorMaterial map={tile(floorTex, ALCOVE_W, ALCOVE_D, "surface")} color="#807060" />
-      </mesh>
-
-      {/* ── Ceiling ── */}
-      <mesh rotation={[Math.PI / 2, 0, 0]} position={[ALCOVE_CX, ALCOVE_HEIGHT, ALCOVE_CZ]}>
-        <planeGeometry args={[ALCOVE_W, ALCOVE_D]} />
-        <meshStandardMaterial map={tile(ceilingTex, ALCOVE_W, ALCOVE_D, "surface")} color="#706860" />
-      </mesh>
-
-      {/* ── Back wall (z = ALCOVE_Z_MIN = -9), faces +z into room ── */}
-      <mesh position={[ALCOVE_CX, ALCOVE_HEIGHT / 2, ALCOVE_Z_MIN]}>
-        <planeGeometry args={[ALCOVE_W, ALCOVE_HEIGHT]} />
-        <meshStandardMaterial map={tile(wallTex, ALCOVE_W, ALCOVE_HEIGHT, "wall")} color={wc} />
-      </mesh>
-
-      {/* ── West wall (x = ALCOVE_X_MIN = -5), faces +x into room ── */}
-      <mesh
-        position={[ALCOVE_X_MIN, ALCOVE_HEIGHT / 2, ALCOVE_CZ]}
-        rotation={[0, Math.PI / 2, 0]}
-      >
-        <planeGeometry args={[ALCOVE_D, ALCOVE_HEIGHT]} />
-        <meshStandardMaterial map={tile(wallTex, ALCOVE_D, ALCOVE_HEIGHT, "wall")} color={wc} />
-      </mesh>
-
-      {/* ── East wall (x = ALCOVE_X_MAX = 0), faces -x into room ── */}
-      <mesh
-        position={[ALCOVE_X_MAX, ALCOVE_HEIGHT / 2, ALCOVE_CZ]}
-        rotation={[0, -Math.PI / 2, 0]}
-      >
-        <planeGeometry args={[ALCOVE_D, ALCOVE_HEIGHT]} />
-        <meshStandardMaterial map={tile(wallTex, ALCOVE_D, ALCOVE_HEIGHT, "wall")} color={wc} />
-      </mesh>
-
-      {/* ── Door-side wall interior (z = -4), split by doorway, faces -z into room ── */}
-      <mesh
-        position={[LEFT_SEG_CX, ALCOVE_HEIGHT / 2, ALCOVE_Z_MAX]}
-        rotation={[0, Math.PI, 0]}
-      >
-        <planeGeometry args={[LEFT_SEG_W, ALCOVE_HEIGHT]} />
-        <meshStandardMaterial map={tile(wallTex, LEFT_SEG_W, ALCOVE_HEIGHT, "wall")} color={wc} />
-      </mesh>
-      <mesh
-        position={[RIGHT_SEG_CX, ALCOVE_HEIGHT / 2, ALCOVE_Z_MAX]}
-        rotation={[0, Math.PI, 0]}
-      >
-        <planeGeometry args={[RIGHT_SEG_W, ALCOVE_HEIGHT]} />
-        <meshStandardMaterial map={tile(wallTex, RIGHT_SEG_W, ALCOVE_HEIGHT, "wall")} color={wc} />
-      </mesh>
-
-      {/* ── Ceiling track rail ── */}
-      <mesh position={[ALCOVE_CX, ALCOVE_HEIGHT - 0.08, ALCOVE_CZ]}>
-        <boxGeometry args={[ALCOVE_W, 0.025, 0.025]} />
-        <meshStandardMaterial color="#222" metalness={0.7} roughness={0.4} />
-      </mesh>
-
-      {/* Doorway frame: walnut casing + header, drawn by <Doorway> in GalleryRoom. */}
-
-      {/* ── Wing sign above doorway — PNG banner, identical setup to Tech Vault ── */}
-      <mesh position={[(DOOR_X_MIN + DOOR_X_MAX) / 2, 3.0, ALCOVE_Z_MAX + 0.06]}>
-        <planeGeometry args={[1.8, 1.2]} />
-        <meshBasicMaterial
-          map={bannerTex}
-          alphaTest={0.5}
-          toneMapped={false}
-        />
-      </mesh>
-
-      {/* ── The book: every prediction, on a lectern in the middle ── */}
-      <PredictionBookLectern onOpen={onOpenBook} />
-
-      {/* Title on the back wall, behind the lectern */}
-      <TitleWall
-        position={[ALCOVE_CX, 1.62, ALCOVE_Z_MIN + 0.012]}
-        rotationY={0}
-        title="AI PREDICTIONS"
-        theme="A Living Archive"
-        note="Where AI is taking us, written down and dated so it can be checked. Each prediction is tracked as the evidence comes in, from watching to confirmed. A new entry is added on the 27th of every month."
-        width={2.4}
-      />
-
-      {/* Wash light on the back wall */}
-      <SpotLightWithTarget
-        position={[ALCOVE_CX, ALCOVE_HEIGHT - 0.2, ALCOVE_Z_MIN + 1.6]}
-        targetPosition={[ALCOVE_CX, 1.9, ALCOVE_Z_MIN]}
-        intensity={24}
-        angle={0.95}
-        penumbra={0.6}
-        distance={8}
-        castShadow={false}
-        color="#ffeedd"
-      />
-
-      {/* ── Ceiling spotlights ── */}
-      {[-2.5].map((x, i) => (
-        <group key={`pw-sp-${i}`}>
-          <mesh position={[x, ALCOVE_HEIGHT - 0.15, ALCOVE_CZ]}>
-            <cylinderGeometry args={[0.04, 0.06, 0.1, 8]} />
-            <meshStandardMaterial color="#333" metalness={0.8} roughness={0.3} />
-          </mesh>
-        </group>
-      ))}
     </group>
   );
 }

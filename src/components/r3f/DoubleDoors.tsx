@@ -3,14 +3,17 @@
 import { useRef, type RefObject } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
+import { Text } from "@react-three/drei";
 import type { CharacterOutState } from "./CharacterController";
 
-// Walnut double doors for the side rooms (AI Predictions Wing, Tech Vault).
+// Walnut double doors for the side rooms (Tech Vault, future Screening Room).
 // They sit in a doorway cut into a wall running along X at `z`, and swing
 // into the room (toward -z) as the visitor comes within OPEN_RANGE of the
 // doorway, closing again once they've walked away. Open, each leaf lies
-// along the doorway's edge; src/lib/collision.ts (doorLeaves) blocks that
-// strip so walking never passes through an open door.
+// along the doorway's edge; src/lib/collision.ts blocks that
+// strip so walking never passes through an open door. A `locked` pair
+// stays shut (its doorway is blocked in collision.ts) and can carry a
+// brass sign across the meeting edge, e.g. "Opening soon".
 
 const WALNUT = "#3a2616";
 const GOLD = "#c9a24e";
@@ -61,12 +64,17 @@ export default function DoubleDoors({
   z,
   height = 2.58,
   characterStateRef,
+  locked = false,
+  sign,
 }: {
   x0: number;
   x1: number;
   z: number;
   height?: number;
   characterStateRef?: RefObject<CharacterOutState>;
+  locked?: boolean;
+  /** Title and subtitle on a brass sign across the doors (gallery side). */
+  sign?: [string, string];
 }) {
   const left = useRef<THREE.Group>(null);
   const right = useRef<THREE.Group>(null);
@@ -76,7 +84,7 @@ export default function DoubleDoors({
 
   useFrame((_, delta) => {
     const p = characterStateRef?.current?.position;
-    const near = !!p && Math.hypot(p.x - cx, p.z - z) < OPEN_RANGE;
+    const near = !locked && !!p && Math.hypot(p.x - cx, p.z - z) < OPEN_RANGE;
     const target = near ? 1 : 0;
     // Opens a little quicker than it closes.
     const rate = near ? 5 : 2.5;
@@ -97,6 +105,20 @@ export default function DoubleDoors({
           <Leaf width={leafW} height={height} />
         </group>
       </group>
+      {sign && (
+        <group position={[cx, 1.72, z + 0.03]}>
+          <mesh>
+            <boxGeometry args={[0.92, 0.3, 0.012]} />
+            <meshStandardMaterial color={GOLD} metalness={0.75} roughness={0.32} />
+          </mesh>
+          <Text position={[0, 0.05, 0.008]} fontSize={0.075} color={WALNUT} letterSpacing={0.14} anchorX="center" anchorY="middle">
+            {sign[0]}
+          </Text>
+          <Text position={[0, -0.07, 0.008]} fontSize={0.042} color={WALNUT} letterSpacing={0.3} anchorX="center" anchorY="middle">
+            {sign[1]}
+          </Text>
+        </group>
+      )}
     </group>
   );
 }

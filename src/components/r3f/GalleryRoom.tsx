@@ -45,9 +45,9 @@ const FoundersStudy = dynamic(() => import("./FoundersStudy"), { ssr: false });
 import TributeRoom from "./TributeRoom";
 import TributeMedallion from "./TributeMedallion";
 import TechVault from "./TechVault";
-import { LECTERN_VIEW } from "./predictionsLayout";
+import { LECTERN, LECTERN_VIEW } from "./predictionsLayout";
+import PredictionBookStand from "./PredictionBookStand";
 import DoubleDoors from "./DoubleDoors";
-const PredictionsWing = dynamic(() => import("./PredictionsWing"), { ssr: false });
 
 /* ------------------------------------------------------------------ */
 /*  STOPS — narrative order, spatial positions                         */
@@ -95,18 +95,11 @@ export const STOPS: GalleryStop[] = [
   // too tight for any 3rd-person distance to show the screen instead of
   // the character's own body filling the frame.
   { pos: [2.4, 2.2, -0.2],   lookAt: [1.2, 1.72, -3.8],      label: "Client Reviews",        tier: 2 },
-  // AI Predictions Wing — south alcove branching off the gallery at z=-4, x=-3.5..-1.5 doorway.
-  // Camera sits north of doorway, elevated, looking south into the alcove.
-  { pos: [-2.5, 2.5, -3.5],   lookAt: [-2.5, 1.0, -7],        label: "AI Predictions Wing",   tier: 2 },
-  // Alcove-interior stop — narrative step-in-closer beat only (arrow-key
-  // walk / auto-tour). "__" prefix hides it from the main Gallery Map, same
-  // as the Tech Vault case stops below; individual predictions are browsed
-  // via the wing's own PredictionsMap, never their own nav entry (see
-  // insidePredictionsWing in GalleryScene.tsx) — this one stop no longer
-  // ties to a single prediction now that the archive has more than one.
-  { pos: [-2.5, 1.7, -6],     lookAt: [-2.5, 1.7, -8.5],      label: "__predictions_alcove", tier: 3,
+  // AI Predictions — the book on its lectern in the Main Gallery aisle
+  // (predictionsLayout.ts). Every prediction is read inside the book.
+  { pos: [LECTERN_VIEW.camera[0], 1.7, LECTERN.z], lookAt: [LECTERN.x, 1.0, LECTERN.z], label: "AI Predictions", tier: 2,
     walkView: LECTERN_VIEW },
-  // Gallery II — west wing (visited after predictions alcove)
+  // Gallery II — west wing
   { pos: [-2, 1.7, GZ],      lookAt: [-16, 1.7, GZ],          label: "Gallery II",            tier: 1 },
   // Tech Vault — side alcove branching off the bottom wall at the x=3..5 doorway.
   // Camera sits in the gallery just north of the widened doorway, elevated (y=2.5)
@@ -887,7 +880,7 @@ interface GalleryRoomProps {
   /** Fires when the wooden bench inside the tribute room is clicked. Parent
    *  toggles between standing-entry and seated camera views. */
   onTributeBenchClick?: () => void;
-  /** Fires when the book on the Predictions Wing's lectern is clicked. */
+  /** Fires when the AI Predictions book on its lectern is clicked. */
   onOpenPredictionBook?: () => void;
   /** "balanced" swaps the reflective floor's real-time planar reflection
    *  (a full second scene render pass every frame — very expensive on
@@ -1455,6 +1448,8 @@ export default function GalleryRoom({
       <Bench position={[-13.25, GZ]} />
       <Bench position={[12.4, GZ]} />
       <Bench position={[-1.25, 12.6]} />
+      {/* The AI Predictions book on its lectern, Main Gallery aisle */}
+      <SafeLoad label="predictions book"><PredictionBookStand onOpen={onOpenPredictionBook ?? (() => {})} /></SafeLoad>
       {/* Velvet rope around the goat (footprint in collision.ts) */}
       <VelvetRope x0={9.15} x1={10.85} z0={GZ - 0.65} z1={GZ + 0.65} />
       {/* A guard on patrol, stopping in front of each gallery and side room
@@ -1468,7 +1463,7 @@ export default function GalleryRoom({
       <Doorway x0={-3.5} x1={-1.5} z={GZ - GW} wallTex={wallTex} color={ROOM_WALLS.galleryII} />
       <Doorway x0={3} x1={5} z={GZ - GW} wallTex={wallTex} color={ROOM_WALLS.main} />
       {/* Double doors into the two side rooms; they open as the visitor walks up */}
-      <DoubleDoors x0={-3.5} x1={-1.5} z={GZ - GW} characterStateRef={characterStateRef} />
+      <DoubleDoors x0={-3.5} x1={-1.5} z={GZ - GW} characterStateRef={characterStateRef} locked sign={["SCREENING ROOM", "OPENING SOON"]} />
       <DoubleDoors x0={3} x1={5} z={GZ - GW} characterStateRef={characterStateRef} />
       <GrandOpening x0={G3_X_MIN} x1={G3_X_MAX} z={GZ + GW} />
       <SafeLoad label="sign gallery-iii"><HangingSign src="/images/signs/gallery-iii.png" position={[(G3_X_MIN + G3_X_MAX) / 2, 2.98, GZ + GW]} rotationY={Math.PI} width={1.5} /></SafeLoad>
@@ -1732,10 +1727,8 @@ export default function GalleryRoom({
       </DoorwayCulled>
       <VaultPulse />
 
-      {/* AI Predictions Wing — south alcove at x=-5..0, z=-9..-4, doorway at x=-3.5..-1.5 */}
-      <DoorwayCulled room={{ min: [-5, 0, -9], max: [0, 3.6, -4] }} doorway={{ min: [-3.5, 0, -4.2], max: [-1.5, 3.6, -3.8] }}>
-        <SafeLoad label="predictions wing"><PredictionsWing onOpenBook={onOpenPredictionBook ?? (() => {})} /></SafeLoad>
-      </DoorwayCulled>
+      {/* The room at x=-5..0, z=-9..-4 (formerly the AI Predictions Wing) is
+          shut behind its locked doors until the Screening Room opens. */}
 
     </>
   );

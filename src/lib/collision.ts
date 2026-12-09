@@ -60,7 +60,8 @@ const WALLS: BoxCollider[] = [
   wallAlongX(-4, -1.5, 0, "gallery II south wall (east of Predictions doorway)"),
   wallAlongZ(-19, -4, 1, "gallery II west end wall"),
 
-  // --- AI Predictions Wing (x:-5..0, z:-9..-4) ---
+  // --- Future Screening Room (x:-5..0, z:-9..-4), doors locked for now ---
+  wallAlongX(-4, -3.5, -1.5, "screening room doors (locked until it opens)"),
   wallAlongX(-9, -5, 0, "predictions wing back wall"),
   wallAlongZ(-5, -9, -4, "predictions wing west wall"),
   wallAlongZ(0, -9, -4, "predictions wing east wall"),
@@ -101,12 +102,10 @@ const LOW_OBSTACLES: BoxCollider[] = [
   // (The gallery guard moves, so he isn't listed here — see guardPatrol.ts.)
   footprint(-9.5, GZ, 0.85, 0.85, "memorial pendant vitrine"), // 0.55m pedestal at 1.4x scale, + margin
   // Side-room double doors, open: each leaf lies along its doorway's edge,
-  // 1m into the room (DoubleDoors.tsx). Predictions Wing, then Tech Vault.
-  footprint(-3.5 + 0.055, -4.5, 0.07, 1.0, "predictions wing door (west leaf)"),
-  footprint(-1.5 - 0.055, -4.5, 0.07, 1.0, "predictions wing door (east leaf)"),
+  // 1m into the room (DoubleDoors.tsx).
   footprint(3 + 0.055, -4.5, 0.07, 1.0, "tech vault door (west leaf)"),
   footprint(5 - 0.055, -4.5, 0.07, 1.0, "tech vault door (east leaf)"),
-  // AI Predictions book lectern (predictionsLayout.ts; ~1.1m tall)
+  // AI Predictions book lectern, Main Gallery aisle (predictionsLayout.ts; ~1.1m tall)
   footprint(LECTERN.x, LECTERN.z, LECTERN_FOOTPRINT.width, LECTERN_FOOTPRINT.depth, "predictions book lectern"),
 ];
 

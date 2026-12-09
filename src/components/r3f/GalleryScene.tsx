@@ -21,11 +21,9 @@ import {
 import ProjectModal, { Project } from "../gallery/ProjectModal";
 import PredictionBook from "../PredictionBook";
 import CertificationBadges from "../CertificationBadges";
-import { getPublishedPredictions } from "@/data/predictions";
 import GalleryOverlayPanel from "./GalleryOverlayPanel";
 import GalleryMap from "./GalleryMap";
 import TechVaultMap from "./TechVaultMap";
-import PredictionsMap from "./PredictionsMap";
 import TestimonialProjector from "../sections/TestimonialProjector";
 import CharacterController, { CharacterOutState } from "./CharacterController";
 import ThirdPersonCamera, { type CameraFraming } from "./ThirdPersonCamera";
@@ -802,28 +800,12 @@ export default function GalleryScene() {
     navigateToStop(mainGalleryStopIdx);
   }, [navigateToStop, mainGalleryStopIdx, setDirectSnap]);
 
-  // AI Predictions Wing state — mirrors insideVault/TechVaultMap above.
-  // Individual predictions never get their own STOPS entry (that clutters
-  // the main nav worse every month): they all live in the one book on the
-  // wing's lectern, and the wing's own map opens it at any prediction.
-  const insidePredictionsWing =
-    currentLabel === "AI Predictions Wing" || currentLabel === "__predictions_alcove";
-  // Walk the visitor up to the lectern and open the book (at the contents,
-  // or at one prediction's spread), so closing it leaves them at the book.
-  const openPredictionBook = useCallback(
-    (slug?: string) => {
-      placeAvatar(LECTERN_VIEW.avatar, LECTERN_VIEW.facing, { camera: LECTERN_VIEW.camera, look: LECTERN_VIEW.look });
-      const idx = slug ? getPublishedPredictions().findIndex((p) => p.slug === slug) : -1;
-      setBookSpread(idx >= 0 ? idx + 1 : 0);
-    },
-    [placeAvatar]
-  );
-  const handleSelectPrediction = useCallback((slug: string) => openPredictionBook(slug), [openPredictionBook]);
-  const handlePredictionsWingReturn = useCallback(() => {
-    setMode("manual");
-    setDirectSnap(null);
-    navigateToStop(mainGalleryStopIdx);
-  }, [navigateToStop, mainGalleryStopIdx, setDirectSnap]);
+  // The AI Predictions book: walk the visitor up to the lectern and open
+  // the book at its contents, so closing it leaves them at the book.
+  const openPredictionBook = useCallback(() => {
+    placeAvatar(LECTERN_VIEW.avatar, LECTERN_VIEW.facing, { camera: LECTERN_VIEW.camera, look: LECTERN_VIEW.look });
+    setBookSpread(0);
+  }, [placeAvatar]);
 
   const toggleMusic = useCallback(() => {
     if (!audioRef.current) return;
@@ -2502,9 +2484,8 @@ export default function GalleryScene() {
 
 
       {/* Gallery Map — hidden while inside the music room. Swaps to
-          TechVaultMap inside the Tech Vault, or PredictionsMap inside the
-          AI Predictions Wing, same pattern for both. */}
-      {!portalActive && !insideVault && !insidePredictionsWing && (
+          TechVaultMap inside the Tech Vault. */}
+      {!portalActive && !insideVault && (
         <GalleryMap
           open={mapOpen}
           onClose={() => setMapOpen(false)}
@@ -2521,13 +2502,6 @@ export default function GalleryScene() {
           onSelectCase={handleVaultCaseSelect}
           onReturn={handleVaultReturn}
           currentCaseKey={currentCaseKey}
-        />
-      )}
-      {!portalActive && insidePredictionsWing && (
-        <PredictionsMap
-          open={mapOpen}
-          onSelectPrediction={handleSelectPrediction}
-          onReturn={handlePredictionsWingReturn}
         />
       )}
 

@@ -21,7 +21,7 @@ const REPLAN_EVERY = 0.5; // s
 export const GUARD_POSTS: readonly { name: string; at: XZ; yaw: number; dwell: number }[] = [
   { name: "Gallery III", at: [-3.0, 0.45], yaw: Math.PI, dwell: 8 },
   { name: "Gallery II", at: [-4.6, -3.4], yaw: 0, dwell: 8 },
-  { name: "AI Predictions Wing", at: [-0.9, -3.4], yaw: 0, dwell: 8 },
+  { name: "Screening Room", at: [-0.9, -3.4], yaw: 0, dwell: 8 },
   { name: "Tech Vault", at: [5.65, -3.4], yaw: 0, dwell: 8 },
   { name: "Main Gallery", at: [5.5, 0.4], yaw: Math.PI, dwell: 8 },
 ];

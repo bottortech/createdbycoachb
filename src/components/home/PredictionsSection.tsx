@@ -41,7 +41,7 @@ export default function PredictionsSection({ published }: { published: Predictio
           <div className="lg:sticky lg:top-28 lg:self-start">
             <p className="mb-4 flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.3em] text-gallery-accent">
               <span className="h-px w-8 bg-gallery-accent/60" aria-hidden />
-              AI Predictions Wing
+              Living Archive
             </p>
             <h2
               id="predictions-title"
