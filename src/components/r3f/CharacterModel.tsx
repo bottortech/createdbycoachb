@@ -4,7 +4,6 @@ import { useEffect, useMemo } from "react";
 import { useFBX, useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import { ACTIVE_CHARACTER, prepareCharacter } from "./characters";
-import { CAP_ON_HEAD, disposeCap, makePeakedCap } from "./peakedCap";
 
 // The source FBX embeds its Diffuse/Normal/Specular/Glossiness maps at
 // 4096x4096 each (Mixamo's default export) — ~250MB+ of GPU memory for a
@@ -49,28 +48,6 @@ export const useCharacterObject: () => THREE.Group = ACTIVE_CHARACTER.path.endsW
       return useFBX(ACTIVE_CHARACTER.path);
     };
 
-/** Name of Coach B's cap on the head bone. The gallery guard clones this
- *  same model and wears his own cap, so he removes this one by name. */
-export const PLAYER_CAP_NAME = "PlayerCap";
-
-/** Puts Coach B's all-black peaked cap (the guard's style) on the model's
- *  Head bone, in the bone's scaled units; returns a cleanup that takes it
- *  off again. */
-function wearCap(model: THREE.Object3D, scale: number): () => void {
-  const head = model.getObjectByName("Head");
-  if (!head || head.getObjectByName(PLAYER_CAP_NAME)) return () => {};
-  const cap = makePeakedCap({ crown: "#0d0d0f", trim: "#050506", badge: null });
-  cap.name = PLAYER_CAP_NAME;
-  cap.traverse((o) => ((o as THREE.Mesh).castShadow = true));
-  cap.scale.setScalar(1 / scale);
-  cap.position.set(CAP_ON_HEAD[0] / scale, CAP_ON_HEAD[1] / scale, CAP_ON_HEAD[2] / scale);
-  head.add(cap);
-  return () => {
-    head.remove(cap);
-    disposeCap(cap);
-  };
-}
-
 /** Loads the active Mixamo character mesh + skeleton, scaled to its
  *  configured height. Purely visual — no position/animation logic. */
 export default function CharacterModel() {
@@ -109,9 +86,6 @@ export default function CharacterModel() {
       }
     });
   }, [fbx]);
-
-  // Coach B's all-black cap.
-  useEffect(() => wearCap(fbx, scale), [fbx, scale]);
 
   return (
     <group scale={scale}>

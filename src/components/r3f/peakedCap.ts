@@ -1,8 +1,8 @@
 import * as THREE from "three";
 
 /** Peaked cap (the guard's style), built in meters with the brim toward +z
- *  (the face). Callers scale it into the Head bone's units. Shared by the
- *  gallery guard (navy with a gold badge) and Coach B (all black). */
+ *  (the face). Callers scale it into the Head bone's units. Worn by the
+ *  gallery guard (navy with a gold badge). */
 export function makePeakedCap({
   crown,
   trim,
@@ -33,15 +33,5 @@ export function makePeakedCap({
   return cap;
 }
 
-/** Where the cap sits on the Head bone, in meters (matches the guard). */
+/** Where the cap sits on the Head bone, in meters. */
 export const CAP_ON_HEAD: [number, number, number] = [0, 0.165, 0.012];
-
-/** Disposes a cap's geometries and materials. */
-export function disposeCap(cap: THREE.Object3D) {
-  cap.traverse((o) => {
-    const m = o as THREE.Mesh;
-    if (!m.isMesh) return;
-    m.geometry.dispose();
-    (m.material as THREE.Material).dispose();
-  });
-}
