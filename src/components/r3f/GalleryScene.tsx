@@ -467,8 +467,9 @@ export default function GalleryScene() {
   useEffect(() => () => window.clearTimeout(standWaitRef.current), []);
 
   // Screening Room projector: runs while the visitor is in or near the room,
-  // and its sound is up while Coach B sits in a theater seat (the gallery
-  // music pauses meanwhile, and resumes after if it was playing).
+  // and its sound is up while Coach B sits in a theater seat. The gallery
+  // music pauses while a film is audible (seated, or the full-screen player
+  // is open) and resumes after if it was playing.
   const musicHeldForFilm = useRef(false);
   useEffect(() => {
     const id = window.setInterval(() => {
@@ -482,11 +483,14 @@ export default function GalleryScene() {
       const seated = !!c.seatKey?.startsWith("theater") && (c.phase === "down" || c.phase === "seated");
       screeningPlayer.setSound(seated && watchFilm === null);
       setSeatPrompt(entered && !portalActive ? seatPromptFor(p.x, p.z, c, !!directSnapRef.current) : null);
+      // A film is audible (seated, or in the full-screen player): hold the
+      // gallery music until it isn't.
+      const filmAudible = screeningPlayer.soundOn || watchFilm !== null;
       const audio = audioRef.current;
-      if (screeningPlayer.soundOn && audio && !audio.paused) {
+      if (filmAudible && audio && !audio.paused) {
         audio.pause();
         musicHeldForFilm.current = true;
-      } else if (!screeningPlayer.soundOn && musicHeldForFilm.current) {
+      } else if (!filmAudible && musicHeldForFilm.current) {
         musicHeldForFilm.current = false;
         audio?.play().catch(() => {});
       }
@@ -1694,7 +1698,7 @@ export default function GalleryScene() {
             </div>
             <div className="flex items-center gap-3">
               <AnimatePresence mode="wait">
-                {currentLabel && (
+                {currentLabel && !currentLabel.startsWith("__") && (
                   <motion.span key={currentLabel} initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 4 }} className="hidden text-[10px] uppercase tracking-[0.2em] text-gallery-accent md:block">{currentLabel}</motion.span>
                 )}
               </AnimatePresence>

@@ -173,10 +173,17 @@ export default function CharacterController({
     const snapTarget = snapTargetRef?.current;
     if (snapTarget && snapTarget.signal !== lastSnapSignal.current) {
       lastSnapSignal.current = snapTarget.signal;
-      position.current.set(...snapTarget.position);
-      yaw.current = snapTarget.yaw;
-      // Teleported (e.g. a map jump) while seated: he's simply standing there.
-      sitPhase.current = "none";
+      // The arrival snap at a seat's stand spot can land a frame after the
+      // sit has already begun (the walk ends just after he gets there):
+      // that one must not cancel it. Any other snap (e.g. a map jump) while
+      // seated leaves him simply standing at the new spot.
+      const [sx, , sz] = snapTarget.position;
+      const atStandSpot = Math.hypot(sx - standPos.current.x, sz - standPos.current.z) < 0.3;
+      if (sitPhase.current === "none" || !atStandSpot) {
+        position.current.set(...snapTarget.position);
+        yaw.current = snapTarget.yaw;
+        sitPhase.current = "none";
+      }
     }
 
     if (!active) return;
