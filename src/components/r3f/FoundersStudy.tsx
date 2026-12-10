@@ -27,6 +27,13 @@ export const STUDY_ROOM_CAMERA = {
   lookAt: [56, 1.7, 0] as [number, number, number],
 };
 
+// Seated in the desk chair (x=56.7): eye height of someone sitting, facing
+// the desk and the back wall.
+export const STUDY_SEATED_CAMERA = {
+  pos: [56.55, 1.15, 0] as [number, number, number],
+  lookAt: [62, 1.3, 0] as [number, number, number],
+};
+
 // Pieces the study remote cycles through (left→right narrative order).
 // Welcome is index 0 so the user lands on the message first after unlocking.
 export const STUDY_PIECES: ReadonlyArray<{
@@ -731,10 +738,20 @@ function Bookshelf({ x, y, z, rotY = 0, highlightIdx = -1 }: {
   );
 }
 
-function Chair({ x, y = 0, z, rotY = 0 }: { x: number; y?: number; z: number; rotY?: number }) {
+function Chair({ x, y = 0, z, rotY = 0, onClick }: { x: number; y?: number; z: number; rotY?: number; onClick?: () => void }) {
   const seatH = 0.48;
   return (
-    <group position={[x, y, z]} rotation={[0, rotY, 0]}>
+    <group
+      position={[x, y, z]}
+      rotation={[0, rotY, 0]}
+      onClick={(e) => {
+        if (!onClick) return;
+        e.stopPropagation();
+        onClick();
+      }}
+      onPointerOver={() => onClick && (document.body.style.cursor = "pointer")}
+      onPointerOut={() => (document.body.style.cursor = "default")}
+    >
       {/* Seat */}
       <mesh position={[0, seatH, 0]} castShadow>
         <boxGeometry args={[0.52, 0.08, 0.52]} />
@@ -964,9 +981,11 @@ interface Props {
   /** Index into STUDY_BOOK_TITLES of the currently-highlighted book on the
    *  shelf. -1 = no highlight. Driven by the in-scene study remote. */
   highlightedBookIdx?: number;
+  /** Fires when the desk chair is tapped (sit at the desk). */
+  onChairClick?: () => void;
 }
 
-export default function FoundersStudy({ onHireMe, highlightedBookIdx = -1 }: Props) {
+export default function FoundersStudy({ onHireMe, highlightedBookIdx = -1, onChairClick }: Props) {
   const floorTex = useMemo(() => createFloorTexture(), []);
 
   useMemo(() => {
@@ -1068,7 +1087,7 @@ export default function FoundersStudy({ onHireMe, highlightedBookIdx = -1 }: Pro
       <StickyNote x={deskX - 0.02} y={deskTopY + 0.44} z={deskZ - 0.73} rotY={-Math.PI / 2} color="#fca5a5" />
 
       {/* ---------- CHAIR ---------- */}
-      <Chair x={56.7} z={deskZ} rotY={Math.PI / 2} />
+      <Chair x={56.7} z={deskZ} rotY={Math.PI / 2} onClick={onChairClick} />
 
       {/* ---------- BOOKSHELF (back wall, right side flanking desk) ---------- */}
       <Bookshelf x={X_MAX - 0.16} y={0.95} z={3.9} rotY={-Math.PI / 2} highlightIdx={highlightedBookIdx} />

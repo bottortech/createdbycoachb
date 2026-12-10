@@ -880,6 +880,8 @@ interface GalleryRoomProps {
   onLetterCollect?: (char: string) => void;
   /** Fires when the user taps the left-side.png (Founder's Study) painting. */
   onStudyPortalClick?: () => void;
+  /** Fires when the Founder's Study desk chair is tapped. */
+  onStudyChairClick?: () => void;
   /** Which hidden portal is currently active (drives which room to mount). */
   activePortal?: "music" | "study" | "tribute" | null;
   /** Fires when the in-study HIRE ME sign is clicked. */
@@ -945,6 +947,7 @@ export default function GalleryRoom({
   foundLetters = [],
   onLetterCollect,
   onStudyPortalClick,
+  onStudyChairClick,
   activePortal = null,
   onHireMe,
   studyPieceIdx = 0,
@@ -1480,11 +1483,12 @@ export default function GalleryRoom({
       <Doorway x0={-3.5} x1={-1.5} z={GZ - GW} wallTex={wallTex} color={ROOM_WALLS.galleryII} />
       <Doorway x0={3} x1={5} z={GZ - GW} wallTex={wallTex} color={ROOM_WALLS.main} />
       {/* Double doors into the two side rooms; they open as the visitor walks up */}
-      <DoubleDoors x0={-3.5} x1={-1.5} z={GZ - GW} characterStateRef={characterStateRef} sign={["SCREENING ROOM", "NOW SHOWING"]} />
+      <DoubleDoors x0={-3.5} x1={-1.5} z={GZ - GW} characterStateRef={characterStateRef} />
       <DoubleDoors x0={3} x1={5} z={GZ - GW} characterStateRef={characterStateRef} />
       <GrandOpening x0={G3_X_MIN} x1={G3_X_MAX} z={GZ + GW} />
       <SafeLoad label="sign gallery-iii"><HangingSign src="/images/signs/gallery-iii.png" position={[(G3_X_MIN + G3_X_MAX) / 2, 2.98, GZ + GW]} rotationY={Math.PI} width={1.5} /></SafeLoad>
       <SafeLoad label="sign gallery-ii"><HangingSign src="/images/signs/gallery-ii.png" position={[-4.6, 3.05, GZ]} rotationY={Math.PI / 2} width={1.5} /></SafeLoad>
+      <SafeLoad label="sign screening-room"><HangingSign src="/images/signs/screening-room.png" position={[-2.5, 3.05, GZ - GW + 0.16]} width={1.5} /></SafeLoad>
       <SafeLoad label="sign main-gallery"><HangingSign src="/images/signs/main-gallery.png" position={[2.4, 3.05, GZ]} rotationY={-Math.PI / 2} width={1.5} /></SafeLoad>
 
       {/* ── Gallery II — west wing, x=-19..0, same corridor as Main Gallery ────────
@@ -1679,7 +1683,7 @@ export default function GalleryRoom({
         </SafeLoad>
       )}
       {portalActive && activePortal === "study" && (
-        <SafeLoad label="founder's study"><FoundersStudy onHireMe={onHireMe} highlightedBookIdx={studyHighlightedBookIdx} /></SafeLoad>
+        <SafeLoad label="founder's study"><FoundersStudy onHireMe={onHireMe} highlightedBookIdx={studyHighlightedBookIdx} onChairClick={onStudyChairClick} /></SafeLoad>
       )}
       {portalActive && activePortal === "tribute" && (
         <SafeLoad label="tribute room">

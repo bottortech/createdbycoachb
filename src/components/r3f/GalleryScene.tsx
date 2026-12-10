@@ -9,7 +9,7 @@ import GalleryRoom, { STOPS, PORTAL_STOP, VAULT_CASE_START, MUSIC_ROOM_CAMERA } 
 import { BOOKING_PAYMENT_URL, FREE_CONSULTATION_URL, LINKEDIN_URL, GITHUB_URL, ENTERPRISE_PDF_URL } from "@/lib/links";
 import { ENTERPRISE_DESCRIPTION, ENTERPRISE_SERVICES } from "@/data/enterprise";
 import ContactForm from "../ContactForm";
-import { STUDY_ROOM_CAMERA, STUDY_PIECES, STUDY_DEFAULT_PIECE_IDX, STUDY_BOOK_TITLES } from "./FoundersStudy";
+import { STUDY_ROOM_CAMERA, STUDY_SEATED_CAMERA, STUDY_PIECES, STUDY_DEFAULT_PIECE_IDX, STUDY_BOOK_TITLES } from "./FoundersStudy";
 import {
   TRIBUTE_ROOM_CAMERA,
   TRIBUTE_SEATED_CAMERA,
@@ -29,7 +29,7 @@ import TestimonialProjector from "../sections/TestimonialProjector";
 import CharacterController, { CharacterOutState } from "./CharacterController";
 import ThirdPersonCamera, { type CameraFraming } from "./ThirdPersonCamera";
 import { LECTERN_VIEW } from "./predictionsLayout";
-import { BENCHES, SEATS, createSeatControl, seatStopLabel, seatView, type Seat, type SeatControl, type SeatSide } from "@/lib/seats";
+import { BENCHES, SEATS, THEATER_SEATS, createSeatControl, seatStopLabel, seatView, type Seat, type SeatControl, type SeatSide } from "@/lib/seats";
 import { screeningPlayer } from "@/lib/screeningPlayer";
 import MobileControls from "./MobileControls";
 import FPSMeter from "./FPSMeter";
@@ -60,6 +60,25 @@ const MAZE_EXIT_FACING: [number, number, number] = [10, 0, 0.3];
 const MAZE_PEEKS = 3;
 const MAZE_HINT_MS = 6000;
 const MAZE_HINT_COOLDOWN_MS = 9000;
+
+/** Which seat button to show (see seatPrompt in GalleryScene). */
+function seatPromptFor(x: number, z: number, c: SeatControl, moving: boolean): string | null {
+  if (c.phase === "down" || c.phase === "seated") return "stand";
+  if (c.phase !== "none" || moving) return null;
+  let best: string | null = null;
+  let bestD = SEAT_PROMPT_RANGE;
+  BENCHES.forEach((b, i) => {
+    // Benches are 1.6m long along x: measure to the nearest point on the seat.
+    const d = Math.hypot(Math.max(0, Math.abs(x - b.x) - 0.8), z - b.z);
+    if (d < bestD) { bestD = d; best = `bench:${i}`; }
+  });
+  THEATER_SEATS.forEach((t, i) => {
+    const d = Math.hypot(x - t.x, z - t.z);
+    if (d < bestD) { bestD = d; best = `theater:${i}`; }
+  });
+  return best;
+}
+const SEAT_PROMPT_RANGE = 1.1;
 
 /** Moves an object on the floor plane (kept outside components: it mutates). */
 function placeOnFloor(obj: THREE.Object3D, x: number, z: number) {
@@ -178,6 +197,9 @@ export default function GalleryScene() {
   // Screening Room: inside it (shows the "Watch full screen" button), and the
   // full-screen player's film (null = closed).
   const [inScreening, setInScreening] = useState(false);
+  // On-screen seat button: "bench:2" / "theater:5" when Coach B is standing
+  // by a free seat (tap to sit), "stand" while he's seated, else null.
+  const [seatPrompt, setSeatPrompt] = useState<string | null>(null);
   const [watchFilm, setWatchFilm] = useState<number | null>(null);
   // Starts in manual; user opts into guided via the map or toggle.
   const [mode, setMode] = useState<"guided" | "manual">("manual");
@@ -197,6 +219,8 @@ export default function GalleryScene() {
   // When seated, the camera lerps to a closer, lower view at eye-level
   // with the photo. Resets whenever the user exits the room.
   const [tributeSeated, setTributeSeated] = useState(false);
+  // Founder's Study: sitting in the desk chair (tap the chair / "Stand up").
+  const [studySeated, setStudySeated] = useState(false);
   const [portalReady, setPortalReady] = useState(false);
   // Active direct A→B camera override — used for vault-to-vault jumps so the
   // camera flies straight between two vault stops instead of sweeping through
@@ -457,6 +481,7 @@ export default function GalleryScene() {
       const c = seatControlRef.current;
       const seated = !!c.seatKey?.startsWith("theater") && (c.phase === "down" || c.phase === "seated");
       screeningPlayer.setSound(seated && watchFilm === null);
+      setSeatPrompt(entered && !portalActive ? seatPromptFor(p.x, p.z, c, !!directSnapRef.current) : null);
       const audio = audioRef.current;
       if (screeningPlayer.soundOn && audio && !audio.paused) {
         audio.pause();
@@ -1015,6 +1040,7 @@ export default function GalleryScene() {
     // with no book highlighted.
     setStudyPieceIdx(STUDY_DEFAULT_PIECE_IDX);
     setStudyBookIdx(0);
+    setStudySeated(false);
     if (audioRef.current && musicPlaying) fadeAudio(audioRef.current, 0, 900);
     setTimeout(() => {
       setPortalStage((s) => (s === "entering" ? "inside" : s));
@@ -1253,6 +1279,7 @@ export default function GalleryScene() {
       setActivePortal(null);
       setTributeMuted(true);
       setTributeSeated(false);
+      setStudySeated(false);
       snapCharacterTo(returnStop);
     }, PORTAL_ANIM_MS);
   }, [portalStage, fadeAudio, updateTarget, musicPlaying, tributeMuted, snapCharacterTo]);
@@ -1338,7 +1365,7 @@ export default function GalleryScene() {
       };
     }
     if (portalStage === "entering" || portalStage === "inside") {
-      if (activePortal === "study") return STUDY_ROOM_CAMERA;
+      if (activePortal === "study") return studySeated ? STUDY_SEATED_CAMERA : STUDY_ROOM_CAMERA;
       if (activePortal === "tribute")
         return tributeSeated ? TRIBUTE_SEATED_CAMERA : TRIBUTE_ROOM_CAMERA;
       return MUSIC_ROOM_CAMERA;
@@ -1399,6 +1426,7 @@ export default function GalleryScene() {
             onHireMe={() => setActivePanel("commission")}
             onTributePortalClick={handleTributePortalClick}
             onTributeBenchClick={handleTributeBenchClick}
+            onStudyChairClick={() => setStudySeated(true)}
             onOpenPredictionBook={openPredictionBook}
             onSit={sitOnSeat}
             characterStateRef={characterStateRef}
@@ -1954,6 +1982,16 @@ export default function GalleryScene() {
         )}
       </AnimatePresence>
 
+      {/* Founder's Study: stand back up from the desk chair */}
+      {portalStage === "inside" && activePortal === "study" && studySeated && (
+        <button
+          type="button"
+          onClick={() => setStudySeated(false)}
+          className="fixed bottom-24 left-1/2 z-30 -translate-x-1/2 whitespace-nowrap rounded-full border border-[#00d9ff]/30 bg-[#0a0f1e]/95 px-5 py-2.5 text-[11px] font-medium uppercase tracking-[0.18em] text-gallery-light backdrop-blur-xl transition-colors hover:border-[#00d9ff]/60 hover:text-[#00d9ff]"
+        >
+          Stand up
+        </button>
+      )}
       {/* Study remote — prev/next cycles through the 5 study pieces. When
           the Bookshelf piece is selected, the arrows switch context and
           cycle through the 21 book titles (with the matching book glowing
@@ -2600,16 +2638,37 @@ export default function GalleryScene() {
       {/* Project Modal */}
       <ProjectModal project={selectedProject} onClose={() => setSelectedProject(null)} />
 
-      {/* Screening Room: watch the current film full screen */}
-      {inScreening && !anyOverlayOpen && (
-        <button
-          type="button"
-          onClick={() => setWatchFilm(screeningPlayer.index)}
-          className="fixed bottom-24 left-1/2 z-[60] flex -translate-x-1/2 items-center gap-2 rounded-full border border-gallery-accent/50 bg-black/70 px-5 py-2.5 text-[11px] font-medium uppercase tracking-[0.18em] text-gallery-accent backdrop-blur-md transition-colors hover:bg-gallery-accent/15"
-        >
-          <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
-          Watch full screen
-        </button>
+      {/* Seat button (sit down by a bench or theater seat / stand up), and
+          in the Screening Room, watch the current film full screen */}
+      {!anyOverlayOpen && (seatPrompt || inScreening) && (
+        <div className="fixed bottom-24 left-1/2 z-[60] flex -translate-x-1/2 flex-col items-center gap-2">
+          {seatPrompt && (
+            <button
+              type="button"
+              onClick={() => {
+                if (seatPrompt === "stand") {
+                  seatControlRef.current.standSignal++;
+                  return;
+                }
+                const [kind, i] = seatPrompt.split(":");
+                sitOnSeat(kind as "bench" | "theater", Number(i));
+              }}
+              className="whitespace-nowrap rounded-full border border-gallery-accent/50 bg-black/70 px-5 py-2.5 text-[11px] font-medium uppercase tracking-[0.18em] text-gallery-accent backdrop-blur-md transition-colors hover:bg-gallery-accent/15"
+            >
+              {seatPrompt === "stand" ? "Stand up" : "Sit down"}
+            </button>
+          )}
+          {inScreening && (
+            <button
+              type="button"
+              onClick={() => setWatchFilm(screeningPlayer.index)}
+              className="flex items-center gap-2 whitespace-nowrap rounded-full border border-gallery-accent/50 bg-black/70 px-5 py-2.5 text-[11px] font-medium uppercase tracking-[0.18em] text-gallery-accent backdrop-blur-md transition-colors hover:bg-gallery-accent/15"
+            >
+              <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
+              Watch full screen
+            </button>
+          )}
+        </div>
       )}
       <ScreeningModal index={watchFilm} onIndexChange={setWatchFilm} onClose={() => setWatchFilm(null)} />
 

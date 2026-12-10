@@ -3,7 +3,6 @@
 import { useRef, type RefObject } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { Text } from "@react-three/drei";
 import type { CharacterOutState } from "./CharacterController";
 
 // Walnut double doors for the side rooms (Screening Room, Tech Vault).
@@ -12,8 +11,7 @@ import type { CharacterOutState } from "./CharacterController";
 // doorway, closing again once they've walked away. Open, each leaf lies
 // along the doorway's edge; src/lib/collision.ts blocks that
 // strip so walking never passes through an open door. A `locked` pair
-// stays shut (its doorway is blocked in collision.ts) and can carry a
-// brass sign across the meeting edge, e.g. "Opening soon".
+// stays shut (its doorway is blocked in collision.ts).
 
 const WALNUT = "#3a2616";
 const GOLD = "#c9a24e";
@@ -65,7 +63,6 @@ export default function DoubleDoors({
   height = 2.58,
   characterStateRef,
   locked = false,
-  sign,
 }: {
   x0: number;
   x1: number;
@@ -73,8 +70,6 @@ export default function DoubleDoors({
   height?: number;
   characterStateRef?: RefObject<CharacterOutState>;
   locked?: boolean;
-  /** Title and subtitle on a brass sign across the doors (gallery side). */
-  sign?: [string, string];
 }) {
   const left = useRef<THREE.Group>(null);
   const right = useRef<THREE.Group>(null);
@@ -105,20 +100,6 @@ export default function DoubleDoors({
           <Leaf width={leafW} height={height} />
         </group>
       </group>
-      {sign && (
-        <group position={[cx, 1.72, z + 0.03]}>
-          <mesh>
-            <boxGeometry args={[0.92, 0.3, 0.012]} />
-            <meshStandardMaterial color={GOLD} metalness={0.75} roughness={0.32} />
-          </mesh>
-          <Text position={[0, 0.05, 0.008]} fontSize={0.075} color={WALNUT} letterSpacing={0.14} anchorX="center" anchorY="middle">
-            {sign[0]}
-          </Text>
-          <Text position={[0, -0.07, 0.008]} fontSize={0.042} color={WALNUT} letterSpacing={0.3} anchorX="center" anchorY="middle">
-            {sign[1]}
-          </Text>
-        </group>
-      )}
     </group>
   );
 }
