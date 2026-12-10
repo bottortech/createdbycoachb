@@ -6,7 +6,6 @@ import * as THREE from "three";
 import { tile } from "./tiledTexture";
 import { PolishedFloorMaterial } from "./Architecture";
 import { PooledPointLight } from "./LightPool";
-import { textureSrc } from "./textureSrc";
 import { useMemo, useRef, useState } from "react";
 import { getSkillCategory, CHIP_IMAGES } from "@/data/skills";
 
@@ -335,7 +334,6 @@ export default function TechVault() {
   const wallTex = useTexture("/images/gallery/wall.jpg");
   const floorTex = useTexture("/images/gallery/floor.jpg");
   const ceilingTex = useTexture("/images/gallery/ceiling.jpg");
-  const bannerTex = useTexture(textureSrc("/images/tech-vault.png"));
 
   useMemo(() => {
     [wallTex, floorTex, ceilingTex].forEach((t) => {
@@ -344,8 +342,7 @@ export default function TechVault() {
     wallTex.repeat.set(2, 1);
     floorTex.repeat.set(3, 3);
     ceilingTex.repeat.set(2, 1);
-    bannerTex.colorSpace = THREE.SRGBColorSpace;
-  }, [wallTex, floorTex, ceilingTex, bannerTex]);
+  }, [wallTex, floorTex, ceilingTex]);
 
   // South wall is split by the doorway; compute segment widths
   const leftSegWidth = DOOR_X_MIN - ALCOVE_X_MIN;
@@ -414,18 +411,6 @@ export default function TechVault() {
       </mesh>
 
       {/* Doorway frame: walnut casing + header, drawn by <Doorway> in GalleryRoom. */}
-      {/* TECH VAULT banner above the door — PNG image facing into the gallery.
-          Cutout rendering (alphaTest + no transparent) so "transparent" pixels
-          with black-baked RGB don't flicker or fringe the banner. */}
-      <mesh position={[(DOOR_X_MIN + DOOR_X_MAX) / 2, 3.0, ALCOVE_Z_MAX + 0.06]}>
-        <planeGeometry args={[1.8, 1.2]} />
-        <meshBasicMaterial
-          map={bannerTex}
-          alphaTest={0.5}
-          toneMapped={false}
-        />
-      </mesh>
-
       {/* ====== VITRINES ====== */}
       {CATEGORIES.map((cat) => (
         <Vitrine key={cat.id} data={cat} />

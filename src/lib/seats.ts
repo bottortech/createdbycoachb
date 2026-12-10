@@ -6,9 +6,13 @@
 // it; once there he plays Stand To Sit, stays in Sitting Idle, and plays
 // Sit To Stand before he moves again.
 
-/** How far Stand To Sit carries the hips back (meters, for Coach B's build;
- *  AnimationController computes the exact value, ~0.49). */
+/** How far in front of a theater seat's hips Coach B stands to sit. */
 const SIT_TRAVEL = 0.49;
+/** Benches: hips this far in front of the center line, and the stand spot
+ *  this far out (just past the walking clearance). CharacterController
+ *  carries him from the stand spot to exactly the hips point. */
+const BENCH_HIPS = 0.06;
+const BENCH_STAND = 0.64;
 
 export type SeatSide = 1 | -1; // +1 = sitting facing +z, -1 = facing -z
 
@@ -42,11 +46,10 @@ export interface Seat {
   index: number;
 }
 
-// Benches: hips 0.15 in front of the center line (so the stand spot, 0.64
-// out, is just past the walking clearance). Theater seats: hips centered.
+// Benches: hips BENCH_HIPS in front of the center line. Theater seats: hips centered.
 export const SEATS: Seat[] = [
   ...BENCHES.flatMap((b, i) =>
-    ([1, -1] as SeatSide[]).map((side) => ({ key: `bench${i}${side > 0 ? "n" : "s"}`, kind: "bench" as const, x: b.x, z: b.z + side * 0.15, side, index: i }))
+    ([1, -1] as SeatSide[]).map((side) => ({ key: `bench${i}${side > 0 ? "n" : "s"}`, kind: "bench" as const, x: b.x, z: b.z + side * BENCH_HIPS, side, index: i }))
   ),
   ...THEATER_SEATS.map((t, i) => ({ key: `theater${i}`, kind: "theater" as const, x: t.x, z: t.z, side: -1 as SeatSide, index: i })),
 ];
@@ -58,7 +61,8 @@ export const seatStopLabel = (seat: Seat) => `__seat_${seat.key}`;
  *  behind and above, looking at the screen. */
 export function seatView(seat: Seat) {
   const { x, z, side } = seat;
-  const avatar: [number, number, number] = [x, 0, z + side * SIT_TRAVEL];
+  const out = seat.kind === "bench" ? BENCH_STAND - BENCH_HIPS : SIT_TRAVEL;
+  const avatar: [number, number, number] = [x, 0, z + side * out];
   if (seat.kind === "theater") {
     return {
       avatar,
@@ -80,6 +84,8 @@ export function seatView(seat: Seat) {
 export interface SeatControl {
   /** Stand spot (x, z) to sit from once the character arrives there; null = none pending. */
   sitAt: [number, number] | null;
+  /** Where the hips rest on that seat (x, z). */
+  seatAt: [number, number] | null;
   /** The seat being sat on (or walked to). */
   seatKey: string | null;
   /** Bumped to ask a seated (or sitting-down) character to stand up. */
@@ -87,4 +93,4 @@ export interface SeatControl {
   phase: "none" | "down" | "seated" | "up";
 }
 
-export const createSeatControl = (): SeatControl => ({ sitAt: null, seatKey: null, standSignal: 0, phase: "none" });
+export const createSeatControl = (): SeatControl => ({ sitAt: null, seatAt: null, seatKey: null, standSignal: 0, phase: "none" });

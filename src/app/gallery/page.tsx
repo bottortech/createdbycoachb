@@ -83,7 +83,7 @@ export default function GalleryPage() {
 
       {/* Subtle standard view link — always available for users who want it */}
       {showSubtleLink && (
-        <div className="fixed bottom-4 right-4 z-150">
+        <div className="fixed bottom-4 left-4 z-150 md:left-auto md:right-4">
           <Link
             href="/"
             aria-label="Standard view"

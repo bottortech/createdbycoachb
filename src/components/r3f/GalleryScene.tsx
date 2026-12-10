@@ -746,6 +746,7 @@ export default function GalleryScene() {
       navigateToStop(idx);
       const v = seatView(seat);
       control.sitAt = [v.avatar[0], v.avatar[2]];
+      control.seatAt = [seat.x, seat.z];
       control.seatKey = seat.key;
     },
     [navigateToStop]
@@ -1492,7 +1493,7 @@ export default function GalleryScene() {
             </div>
           )}
           {mazeWonMs === null && (
-            <div className={`fixed z-[150] flex gap-2 ${isMobile ? "bottom-28 right-3 flex-col" : "bottom-6 left-1/2 -translate-x-1/2"}`}>
+            <div className={`fixed z-[150] flex gap-2 ${isMobile ? "bottom-28 left-3 flex-col" : "bottom-6 left-1/2 -translate-x-1/2"}`}>
               <button
                 onClick={showMazeHint}
                 disabled={!!mazeHint}
@@ -1786,9 +1787,9 @@ export default function GalleryScene() {
         <button
           onClick={() => setMode("guided")}
           className={`fixed z-20 rounded-full border border-gallery-accent/30 bg-black/60 font-medium uppercase tracking-wider text-gallery-accent backdrop-blur-sm transition-all hover:bg-gallery-accent hover:text-gallery-black ${
-            // Phones: bottom-right, clear of the joystick and the middle of
-            // the screen (it sat right over the character and the art).
-            isMobile ? "bottom-16 right-3 px-3 py-1.5 text-[9px]" : "bottom-12 left-1/2 -translate-x-1/2 px-4 py-2 text-[10px]"
+            // Phones: bottom-left, clear of the joystick (bottom-right) and
+            // the middle of the screen (it sat right over the character and the art).
+            isMobile ? "bottom-16 left-3 px-3 py-1.5 text-[9px]" : "bottom-12 left-1/2 -translate-x-1/2 px-4 py-2 text-[10px]"
           }`}
         >
           {isMobile ? "Auto Tour" : "Start Auto Tour"}

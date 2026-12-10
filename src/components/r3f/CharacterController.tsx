@@ -112,6 +112,8 @@ export default function CharacterController({
   const seatPos = useRef(new THREE.Vector3());
   const standPos = useRef(new THREE.Vector3());
   const lastStandSignal = useRef(0);
+  // Scales the clips' forward travel so he lands exactly on the seat.
+  const travelScale = useRef(1);
   const wantStand = useRef(false);
 
   const keys = useRef<Record<"w" | "a" | "s" | "d", boolean>>({ w: false, a: false, s: false, d: false });
@@ -216,8 +218,21 @@ export default function CharacterController({
         if (here && settled) {
           seat.sitAt = null;
           const d = anim.standToSitDistance();
-          standPos.current.copy(position.current);
-          seatPos.current.set(position.current.x - fwdX * d, 0, position.current.z - fwdZ * d);
+          // Sit from the exact stand spot onto the exact seat point, facing
+          // straight away from it (he may still be a few cm short, or
+          // finishing a turn, when this starts).
+          const [sx, sz] = seat.seatAt ?? [ax - fwdX * d, az - fwdZ * d];
+          const dx = ax - sx;
+          const dz = az - sz;
+          const len = Math.hypot(dx, dz);
+          standPos.current.set(ax, 0, az);
+          seatPos.current.set(sx, 0, sz);
+          if (len > 0.05) {
+            yaw.current = Math.atan2(-dx, -dz);
+            travelScale.current = d > 0.05 ? len / d : 1;
+          } else {
+            travelScale.current = 1;
+          }
           sitPhase.current = "down";
           wantStand.current = false;
           velocity.current = 0;
@@ -240,8 +255,10 @@ export default function CharacterController({
           sitPhase.current === "down" ? "standToSit" : sitPhase.current === "seated" ? "sitIdle" : "sitToStand";
         anim.update(clip, 1);
         const { time, duration } = anim.sitClipTime(clip);
-        const off = anim.sitForwardOffset(clip, time);
-        position.current.set(seatPos.current.x + fwdX * off, 0, seatPos.current.z + fwdZ * off);
+        const off = anim.sitForwardOffset(clip, time) * travelScale.current;
+        const fx = -Math.sin(yaw.current);
+        const fz = -Math.cos(yaw.current);
+        position.current.set(seatPos.current.x + fx * off, 0, seatPos.current.z + fz * off);
         const done = clip !== "sitIdle" && time >= duration - 1e-3;
         if (done && sitPhase.current === "down") sitPhase.current = "seated";
         else if (done && sitPhase.current === "up") sitPhase.current = "none";

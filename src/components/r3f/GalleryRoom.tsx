@@ -1488,6 +1488,7 @@ export default function GalleryRoom({
       <GrandOpening x0={G3_X_MIN} x1={G3_X_MAX} z={GZ + GW} />
       <SafeLoad label="sign gallery-iii"><HangingSign src="/images/signs/gallery-iii.png" position={[(G3_X_MIN + G3_X_MAX) / 2, 2.98, GZ + GW]} rotationY={Math.PI} width={1.5} /></SafeLoad>
       <SafeLoad label="sign gallery-ii"><HangingSign src="/images/signs/gallery-ii.png" position={[-4.6, 3.05, GZ]} rotationY={Math.PI / 2} width={1.5} /></SafeLoad>
+      <SafeLoad label="sign tech-vault"><HangingSign src="/images/signs/tech-vault.png" position={[4, 3.05, GZ - GW + 0.16]} width={1.5} /></SafeLoad>
       <SafeLoad label="sign screening-room"><HangingSign src="/images/signs/screening-room.png" position={[-2.5, 3.05, GZ - GW + 0.16]} width={1.5} /></SafeLoad>
       <SafeLoad label="sign main-gallery"><HangingSign src="/images/signs/main-gallery.png" position={[2.4, 3.05, GZ]} rotationY={-Math.PI / 2} width={1.5} /></SafeLoad>
 
