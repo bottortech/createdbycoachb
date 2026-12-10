@@ -6,7 +6,7 @@ import * as THREE from "three";
 import { Text } from "@react-three/drei";
 import type { CharacterOutState } from "./CharacterController";
 
-// Walnut double doors for the side rooms (Tech Vault, future Screening Room).
+// Walnut double doors for the side rooms (Screening Room, Tech Vault).
 // They sit in a doorway cut into a wall running along X at `z`, and swing
 // into the room (toward -z) as the visitor comes within OPEN_RANGE of the
 // doorway, closing again once they've walked away. Open, each leaf lies

@@ -20,6 +20,7 @@ import {
 } from "./TributeRoom";
 import ProjectModal, { Project } from "../gallery/ProjectModal";
 import PredictionBook from "../PredictionBook";
+import ScreeningModal from "../ScreeningModal";
 import CertificationBadges from "../CertificationBadges";
 import GalleryOverlayPanel from "./GalleryOverlayPanel";
 import GalleryMap from "./GalleryMap";
@@ -28,7 +29,8 @@ import TestimonialProjector from "../sections/TestimonialProjector";
 import CharacterController, { CharacterOutState } from "./CharacterController";
 import ThirdPersonCamera, { type CameraFraming } from "./ThirdPersonCamera";
 import { LECTERN_VIEW } from "./predictionsLayout";
-import { BENCHES, createSeatControl, seatStopLabel, seatView, type SeatControl, type SeatSide } from "@/lib/seats";
+import { BENCHES, SEATS, createSeatControl, seatStopLabel, seatView, type Seat, type SeatControl, type SeatSide } from "@/lib/seats";
+import { screeningPlayer } from "@/lib/screeningPlayer";
 import MobileControls from "./MobileControls";
 import FPSMeter from "./FPSMeter";
 import { LightPool, lightPoolStats } from "./LightPool";
@@ -173,6 +175,10 @@ export default function GalleryScene() {
   const [bookSpread, setBookSpread] = useState<number | null>(null);
   const [activePanel, setActivePanel] = useState<PanelType>(null);
   const [musicPlaying, setMusicPlaying] = useState(false);
+  // Screening Room: inside it (shows the "Watch full screen" button), and the
+  // full-screen player's film (null = closed).
+  const [inScreening, setInScreening] = useState(false);
+  const [watchFilm, setWatchFilm] = useState<number | null>(null);
   // Starts in manual; user opts into guided via the map or toggle.
   const [mode, setMode] = useState<"guided" | "manual">("manual");
   const AUTO_TOUR_ENABLED = true;
@@ -417,7 +423,7 @@ export default function GalleryScene() {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const portalReturnStop = useRef<number>(PORTAL_STOP);
   const snapRef = useRef(false);
-  const anyOverlayOpen = !!selectedProject || bookSpread !== null || !!activePanel || mapOpen;
+  const anyOverlayOpen = !!selectedProject || bookSpread !== null || watchFilm !== null || !!activePanel || mapOpen;
 
   // --- Third-person character -------------------------------------------
   // Proxy object: whenever a scripted move (guided tour / next-prev / map
@@ -435,6 +441,37 @@ export default function GalleryScene() {
   const seatControlRef = useRef<SeatControl>(createSeatControl());
   const standWaitRef = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(standWaitRef.current), []);
+
+  // Screening Room projector: runs while the visitor is in or near the room,
+  // and its sound is up while Coach B sits in a theater seat (the gallery
+  // music pauses meanwhile, and resumes after if it was playing).
+  const musicHeldForFilm = useRef(false);
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      const p = characterStateRef.current?.position;
+      if (!p) return;
+      const inRoom = p.x > -5 && p.x < 0 && p.z > -9 && p.z < -4;
+      const near = inRoom || Math.hypot(p.x + 2.5, p.z + 4) < 4.5;
+      screeningPlayer.setActive(entered && !portalActive && near);
+      setInScreening(entered && !portalActive && inRoom);
+      const c = seatControlRef.current;
+      const seated = !!c.seatKey?.startsWith("theater") && (c.phase === "down" || c.phase === "seated");
+      screeningPlayer.setSound(seated && watchFilm === null);
+      const audio = audioRef.current;
+      if (screeningPlayer.soundOn && audio && !audio.paused) {
+        audio.pause();
+        musicHeldForFilm.current = true;
+      } else if (!screeningPlayer.soundOn && musicHeldForFilm.current) {
+        musicHeldForFilm.current = false;
+        audio?.play().catch(() => {});
+      }
+    }, 250);
+    return () => window.clearInterval(id);
+  }, [entered, portalActive, watchFilm]);
+  useEffect(() => {
+    screeningPlayer.setHeld(watchFilm !== null);
+  }, [watchFilm]);
+  useEffect(() => () => screeningPlayer.setActive(false), []);
   // Held third-person framing for stops with a walkView (and prediction
   // boards). ThirdPersonCamera clears it as soon as the avatar moves.
   const cameraFramingRef = useRef<CameraFraming | null>(null);
@@ -655,21 +692,32 @@ export default function GalleryScene() {
     navigateRef.current = navigateToStop;
   }, [navigateToStop]);
 
-  // Tap a bench: walk to it on the side Coach B is on, facing away from it,
-  // and sit down there (CharacterController plays the sit once he arrives).
-  const sitOnBench = useCallback(
-    (bench: number) => {
-      const b = BENCHES[bench];
-      const here = characterStateRef.current?.position;
-      const side: SeatSide = here && here.z < b.z ? -1 : 1;
-      const idx = STOPS.findIndex((st) => st.label === seatStopLabel(bench, side));
+  // Tap a seat: walk to it (a bench: on the side Coach B is on), facing away
+  // from it, and sit down there (CharacterController plays the sit once he
+  // arrives). Theater seats also unlock the film's sound: this runs inside
+  // the tap, which phones require before a video may play sound.
+  const sitOnSeat = useCallback(
+    (kind: "bench" | "theater", index: number) => {
+      let seat: Seat | undefined;
+      if (kind === "bench") {
+        const b = BENCHES[index];
+        const here = characterStateRef.current?.position;
+        const side: SeatSide = here && here.z < b.z ? -1 : 1;
+        seat = SEATS.find((s) => s.kind === "bench" && s.index === index && s.side === side);
+      } else {
+        seat = SEATS.find((s) => s.kind === "theater" && s.index === index);
+        screeningPlayer.enableAudio();
+      }
+      if (!seat) return;
+      const idx = STOPS.findIndex((st) => st.label === seatStopLabel(seat));
       if (idx < 0) return;
-      const seat = seatControlRef.current;
-      if (seat.phase !== "none" && seat.phase !== "up" && Math.round(targetRef.current) === idx) return; // already sitting here
+      const control = seatControlRef.current;
+      if (control.seatKey === seat.key && (control.phase === "down" || control.phase === "seated")) return; // already sitting here
       setMode("manual");
       navigateToStop(idx);
-      const v = seatView(bench, side);
-      seat.sitAt = [v.avatar[0], v.avatar[2]];
+      const v = seatView(seat);
+      control.sitAt = [v.avatar[0], v.avatar[2]];
+      control.seatKey = seat.key;
     },
     [navigateToStop]
   );
@@ -1352,7 +1400,7 @@ export default function GalleryScene() {
             onTributePortalClick={handleTributePortalClick}
             onTributeBenchClick={handleTributeBenchClick}
             onOpenPredictionBook={openPredictionBook}
-            onSitBench={sitOnBench}
+            onSit={sitOnSeat}
             characterStateRef={characterStateRef}
           />
         </SafeLoad>
@@ -2551,6 +2599,19 @@ export default function GalleryScene() {
 
       {/* Project Modal */}
       <ProjectModal project={selectedProject} onClose={() => setSelectedProject(null)} />
+
+      {/* Screening Room: watch the current film full screen */}
+      {inScreening && !anyOverlayOpen && (
+        <button
+          type="button"
+          onClick={() => setWatchFilm(screeningPlayer.index)}
+          className="fixed bottom-24 left-1/2 z-[60] flex -translate-x-1/2 items-center gap-2 rounded-full border border-gallery-accent/50 bg-black/70 px-5 py-2.5 text-[11px] font-medium uppercase tracking-[0.18em] text-gallery-accent backdrop-blur-md transition-colors hover:bg-gallery-accent/15"
+        >
+          <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
+          Watch full screen
+        </button>
+      )}
+      <ScreeningModal index={watchFilm} onIndexChange={setWatchFilm} onClose={() => setWatchFilm(null)} />
 
       {/* AI Predictions book (opened from the lectern in the wing) */}
       <PredictionBook spread={bookSpread} onSpreadChange={setBookSpread} onClose={() => setBookSpread(null)} />

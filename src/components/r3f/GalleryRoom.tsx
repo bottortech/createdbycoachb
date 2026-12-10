@@ -39,6 +39,7 @@ import type { CharacterOutState } from "./CharacterController";
 
 // Lazy-loaded — not bundled with initial gallery payload
 const MusicRoom = dynamic(() => import("./MusicRoom"), { ssr: false });
+const ScreeningRoom = dynamic(() => import("./ScreeningRoom"), { ssr: false });
 const FoundersStudy = dynamic(() => import("./FoundersStudy"), { ssr: false });
 // TributeRoom is a regular (not dynamic) import: dynamic + Suspense
 // sometimes left the room blank on entry while the chunk loaded.
@@ -48,7 +49,7 @@ import TechVault from "./TechVault";
 import { LECTERN, LECTERN_VIEW } from "./predictionsLayout";
 import PredictionBookStand from "./PredictionBookStand";
 import DoubleDoors from "./DoubleDoors";
-import { BENCHES, seatStopLabel, seatView, type SeatSide } from "@/lib/seats";
+import { BENCHES, SEATS, seatStopLabel, seatView } from "@/lib/seats";
 
 /* ------------------------------------------------------------------ */
 /*  STOPS — narrative order, spatial positions                         */
@@ -100,6 +101,10 @@ export const STOPS: GalleryStop[] = [
   // (predictionsLayout.ts). Every prediction is read inside the book.
   { pos: [LECTERN_VIEW.avatar[0], 1.7, LECTERN_VIEW.avatar[2]], lookAt: [LECTERN.x, 1.0, LECTERN.z], label: "AI Predictions", tier: 2,
     walkView: LECTERN_VIEW },
+  // Screening Room — stand in the aisle just inside the doors; the camera
+  // looks through the doorway at the screen, over the avatar's shoulder.
+  { pos: [-2.5, 1.7, -4.75], lookAt: [-2.5, 1.9, -9], label: "Screening Room", tier: 2,
+    walkView: { avatar: [-2.5, 0, -4.75], facing: [-2.5, 1.9, -9], camera: [-2.0, 2.4, -3.0], look: [-2.5, 1.85, -9] } },
   // Gallery II — west wing
   { pos: [-2, 1.7, GZ],      lookAt: [-16, 1.7, GZ],          label: "Gallery II",            tier: 1 },
   // Tech Vault — side alcove branching off the bottom wall at the x=3..5 doorway.
@@ -203,14 +208,13 @@ export const STOPS: GalleryStop[] = [
   // entirely), so a west-stop → this → this → east-stop chain never crosses it.
   { pos: [9, 1.8, 0.5],       lookAt: [10, 1.7, 0],           label: "__bypass_goat_west",    tier: 3 },
   { pos: [11.5, 1.8, 0.5],    lookAt: [10, 1.7, 0],           label: "__bypass_goat_east",    tier: 3 },
-  // HIDDEN — sitting on the benches (src/lib/seats.ts), one stop per bench
-  // side. Tapping a bench walks here; CharacterController then sits him down.
-  ...BENCHES.flatMap((_, i) =>
-    ([1, -1] as SeatSide[]).map((side): GalleryStop => {
-      const v = seatView(i, side);
-      return { pos: [v.avatar[0], 1.7, v.avatar[2]], lookAt: v.facing, label: seatStopLabel(i, side), tier: 3, walkView: v };
-    })
-  ),
+  // HIDDEN — sitting (src/lib/seats.ts): one stop per seat (each bench
+  // side, each theater seat). Tapping a seat walks here; CharacterController
+  // then sits him down.
+  ...SEATS.map((seat): GalleryStop => {
+    const v = seatView(seat);
+    return { pos: [v.avatar[0], 1.7, v.avatar[2]], lookAt: v.facing, label: seatStopLabel(seat), tier: 3, walkView: v };
+  }),
 ];
 
 // Last index in STOPS — used only for clamping camera interpolation bounds.
@@ -889,8 +893,9 @@ interface GalleryRoomProps {
   /** Fires when the wooden bench inside the tribute room is clicked. Parent
    *  toggles between standing-entry and seated camera views. */
   onTributeBenchClick?: () => void;
-  /** Fires when a bench is tapped: sit Coach B on it (index into BENCHES). */
-  onSitBench?: (bench: number) => void;
+  /** Fires when a bench or theater seat is tapped: sit Coach B on it
+   *  (index into BENCHES or THEATER_SEATS, src/lib/seats.ts). */
+  onSit?: (kind: "bench" | "theater", index: number) => void;
   /** Fires when the AI Predictions book on its lectern is clicked. */
   onOpenPredictionBook?: () => void;
   /** "balanced" swaps the reflective floor's real-time planar reflection
@@ -947,7 +952,7 @@ export default function GalleryRoom({
   onTributePortalClick,
   onTributeBenchClick,
   onOpenPredictionBook,
-  onSitBench,
+  onSit,
   navTarget = null,
   characterStateRef,
 }: GalleryRoomProps) {
@@ -1458,7 +1463,7 @@ export default function GalleryRoom({
       <FloorPlan position={[0, 1.55, -1 - 0.03]} rotationY={Math.PI} width={1.1} />
       {/* Benches facing each gallery's walls / SIX at the end of Gallery III */}
       {BENCHES.map((b, i) => (
-        <Bench key={i} position={[b.x, b.z]} onSit={onSitBench ? () => onSitBench(i) : undefined} />
+        <Bench key={i} position={[b.x, b.z]} onSit={onSit ? () => onSit("bench", i) : undefined} />
       ))}
       {/* The AI Predictions book on its lectern, Main Gallery aisle */}
       <SafeLoad label="predictions book"><PredictionBookStand onOpen={onOpenPredictionBook ?? (() => {})} /></SafeLoad>
@@ -1475,7 +1480,7 @@ export default function GalleryRoom({
       <Doorway x0={-3.5} x1={-1.5} z={GZ - GW} wallTex={wallTex} color={ROOM_WALLS.galleryII} />
       <Doorway x0={3} x1={5} z={GZ - GW} wallTex={wallTex} color={ROOM_WALLS.main} />
       {/* Double doors into the two side rooms; they open as the visitor walks up */}
-      <DoubleDoors x0={-3.5} x1={-1.5} z={GZ - GW} characterStateRef={characterStateRef} locked sign={["SCREENING ROOM", "OPENING SOON"]} />
+      <DoubleDoors x0={-3.5} x1={-1.5} z={GZ - GW} characterStateRef={characterStateRef} sign={["SCREENING ROOM", "NOW SHOWING"]} />
       <DoubleDoors x0={3} x1={5} z={GZ - GW} characterStateRef={characterStateRef} />
       <GrandOpening x0={G3_X_MIN} x1={G3_X_MAX} z={GZ + GW} />
       <SafeLoad label="sign gallery-iii"><HangingSign src="/images/signs/gallery-iii.png" position={[(G3_X_MIN + G3_X_MAX) / 2, 2.98, GZ + GW]} rotationY={Math.PI} width={1.5} /></SafeLoad>
@@ -1739,8 +1744,10 @@ export default function GalleryRoom({
       </DoorwayCulled>
       <VaultPulse />
 
-      {/* The room at x=-5..0, z=-9..-4 (formerly the AI Predictions Wing) is
-          shut behind its locked doors until the Screening Room opens. */}
+      {/* Screening Room — alcove at x=-5..0, z=-9..-4, doorway at x=-3.5..-1.5 */}
+      <DoorwayCulled room={{ min: [-5, 0, -9], max: [0, 3.6, -4] }} doorway={{ min: [-3.5, 0, -4.2], max: [-1.5, 3.6, -3.8] }}>
+        <SafeLoad label="screening room"><ScreeningRoom onSitSeat={onSit ? (i) => onSit("theater", i) : undefined} /></SafeLoad>
+      </DoorwayCulled>
 
     </>
   );

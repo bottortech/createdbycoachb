@@ -6,7 +6,7 @@
 //   → Gallery II, Brand & Design (west, memorial pendant on the way)
 //   → Main Gallery, Websites & Apps (east, the goat centerpiece on the way)
 //   → Professor WiggleWoo → Services.
-// The side room (Tech Vault) is off the tour — the
+// The side rooms (Screening Room, Tech Vault) are off the tour — the
 // tour stays in the galleries; visitors open the rooms from the map.
 // Pieces within a gallery are ordered by where they hang along the walk.
 export interface TourSection {
@@ -67,7 +67,7 @@ export const TOUR_SECTIONS: readonly TourSection[] = [
   {
     title: "Side Rooms",
     theme: "Step inside on your own",
-    labels: ["Tech Vault"],
+    labels: ["Screening Room", "Tech Vault"],
     onTour: false,
   },
 ];

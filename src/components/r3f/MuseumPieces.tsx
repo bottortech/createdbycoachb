@@ -167,7 +167,7 @@ const PLAN_ROOMS: { name: string; x0: number; x1: number; z0: number; z1: number
   { name: "MAIN GALLERY", lines: ["Websites & Apps"], x0: 0, x1: 19, z0: -4, z1: 1, fill: "#2b3a5c", labelX: 13.2 },
   { name: "GALLERY II", lines: ["Brand & Design"], x0: -19, x1: 0, z0: -4, z1: 1, fill: "#5a2a2e" },
   { name: "GALLERY III", lines: ["Audio &", "Characters"], x0: -3.75, x1: 1.25, z0: 1, z1: 17, fill: "#2c4a37" },
-  { name: "SCREENING", lines: ["Opening soon"], x0: -5, x1: 0, z0: -9, z1: -4, fill: "#2a2a33" },
+  { name: "SCREENING", lines: ["Now showing"], x0: -5, x1: 0, z0: -9, z1: -4, fill: "#2a2a33" },
   { name: "TECH VAULT", x0: 0.5, x1: 7.5, z0: -11, z1: -4, fill: "#2a2a33" },
 ];
 
