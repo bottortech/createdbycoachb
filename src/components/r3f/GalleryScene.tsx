@@ -483,6 +483,9 @@ export default function GalleryScene() {
   const portalReturnStop = useRef<number>(PORTAL_STOP);
   const snapRef = useRef(false);
   const anyOverlayOpen = !!selectedProject || bookSpread !== null || watchFilm !== null || !!activePanel || mapOpen;
+  // Same, minus the map: the map is a side panel that opens on entry, so the
+  // "how to move" card has to be able to show alongside it.
+  const cardOverlayOpen = !!selectedProject || bookSpread !== null || watchFilm !== null || !!activePanel;
 
   // --- Third-person character -------------------------------------------
   // Proxy object: whenever a scripted move (guided tour / next-prev / map
@@ -1799,7 +1802,7 @@ export default function GalleryScene() {
       )}
 
       {/* How to move — first-visit card (and on demand from the ? button). */}
-      {entered && isMobile && !portalActive && !anyOverlayOpen && !moveHintOpen && (
+      {entered && isMobile && !portalActive && !cardOverlayOpen && !moveHintOpen && (
         <button
           onClick={() => setMoveHintOpen(true)}
           aria-label="How to move"
@@ -1809,7 +1812,7 @@ export default function GalleryScene() {
         </button>
       )}
       <AnimatePresence>
-        {moveHintOpen && entered && !portalActive && !anyOverlayOpen && !vaultPromptOpen && (
+        {moveHintOpen && entered && !portalActive && !cardOverlayOpen && !vaultPromptOpen && (
           <motion.div
             key="move-hint"
             initial={{ opacity: 0, y: -10 }}
