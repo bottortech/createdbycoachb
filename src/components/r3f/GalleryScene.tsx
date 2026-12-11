@@ -140,16 +140,16 @@ const HIDDEN_LETTERS: ReadonlyArray<HiddenLetterPlacement> = [
   // D — Screening Room: on the back of the back row's right-hand seat
   // (x=-0.85, z=-5.6), the backrest tipped back 0.12 rad. Seen walking in
   // from the doors or down the aisle.
-  { char: "D", position: [-0.85, 0.8, -5.6 + 0.272], rotation: [0.12, 0, 0], size: 0.1 },
+  { char: "D", position: [-0.85, 0.8, -5.6 + 0.272], rotation: [0.12, 0, 0], size: 0.17 },
   // E — Gallery II: on the floor at the foot of the bench (x=-13.25, 1.6m
   // long), just past its west end. Seen when walking around it or sitting.
-  { char: "E", position: [-14.2, 0.012, -1.5], rotation: [-Math.PI / 2, 0, 0], size: 0.13 },
+  { char: "E", position: [-14.25, 0.012, -1.5], rotation: [-Math.PI / 2, 0, 0], size: 0.22 },
   // V — Tech Vault: on the front of the Game Dev case's pedestal (4.5, -7.5;
   // 0.6 deep, 0.3 tall), off to one side. Only seen from inside the vault.
-  { char: "V", position: [4.72, 0.15, -7.5 + 0.306], size: 0.12 },
+  { char: "V", position: [4.68, 0.15, -7.5 + 0.306], size: 0.17 },
   // 7 — Gallery III: low on the end wall (z=17), to the right of the SIX
   // piece. Rewards walking all the way down the wing.
-  { char: "7", position: [0.55, 0.36, 16.97], rotation: [0, Math.PI, 0], size: 0.14 },
+  { char: "7", position: [0.55, 0.36, 16.97], rotation: [0, Math.PI, 0], size: 0.2 },
 ];
 
 // Music-room piece cycle (left-to-right pan order). Each entry is the world
