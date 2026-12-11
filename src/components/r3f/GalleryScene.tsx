@@ -3,7 +3,7 @@
 import { Canvas } from "@react-three/fiber";
 import { useProgress, PerformanceMonitor } from "@react-three/drei";
 import * as THREE from "three";
-import { useState, useEffect, useCallback, useRef, useMemo } from "react";
+import { useState, useEffect, useCallback, useRef, useMemo, type ReactNode } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import GalleryRoom, { STOPS, PORTAL_STOP, VAULT_CASE_START, MUSIC_ROOM_CAMERA } from "./GalleryRoom";
 import { BOOKING_PAYMENT_URL, FREE_CONSULTATION_URL, LINKEDIN_URL, GITHUB_URL, ENTERPRISE_PDF_URL } from "@/lib/links";
@@ -129,6 +129,9 @@ const STUDY_STORAGE_KEY = "coachb_study_progress_v2";
 const HUNT_HINT_STORAGE_KEY = "coachb_hunt_hint_seen_v2";
 // Delay before the hunt hint fades in after the user enters the gallery.
 const HUNT_HINT_DELAY_MS = 4000;
+// "How to move" card — shown once per browser shortly after entering.
+const MOVE_HINT_STORAGE_KEY = "coachb_move_hint_seen_v1";
+const MOVE_HINT_DELAY_MS = 1500;
 
 // Hidden letter placements. Chosen so finding them requires looking closely
 // at different parts of the gallery — not floating in the middle of the room.
@@ -184,6 +187,15 @@ function guidedDwellMs(stop: (typeof STOPS)[number]): number {
   // medallion turn from front to back (10s per rotation).
   if (stop.label === "Memorial Pendant") return 5500;
   return 3000;
+}
+
+/** A small keyboard-key chip for the "how to move" card. */
+function Kbd({ children }: { children: ReactNode }) {
+  return (
+    <kbd className="inline-flex h-5 min-w-5 items-center justify-center rounded border border-white/25 bg-white/5 px-1 font-mono text-[10px] text-gallery-white">
+      {children}
+    </kbd>
+  );
 }
 
 export default function GalleryScene() {
@@ -298,6 +310,8 @@ export default function GalleryScene() {
   // first-letter collection marks it "seen" and it won't show again.
   const [huntHintVisible, setHuntHintVisible] = useState(false);
   const [huntHintSeen, setHuntHintSeen] = useState(true); // true until hydrated to avoid flash
+  const [moveHintOpen, setMoveHintOpen] = useState(false);
+  const [moveHintSeen, setMoveHintSeen] = useState(true); // true until hydrated to avoid flash
 
   // Throne / winner popup state machine. Fires after a successful keypad
   // submit — checks the server-side "first solver" flag, then shows either
@@ -341,6 +355,7 @@ export default function GalleryScene() {
     }
     // Hunt hint — only new visitors should see it.
     setHuntHintSeen(localStorage.getItem(HUNT_HINT_STORAGE_KEY) === "1");
+    setMoveHintSeen(localStorage.getItem(MOVE_HINT_STORAGE_KEY) === "1");
   }, []);
 
   // Persist whenever progress changes.
@@ -375,9 +390,25 @@ export default function GalleryScene() {
     if (!entered) return;
     if (huntHintSeen) return;
     if (studyUnlocked) return;
+    if (!moveHintSeen) return; // the "how to move" card goes first
     const t = setTimeout(() => setHuntHintVisible(true), HUNT_HINT_DELAY_MS);
     return () => clearTimeout(t);
-  }, [entered, huntHintSeen, studyUnlocked]);
+  }, [entered, huntHintSeen, studyUnlocked, moveHintSeen]);
+
+  const dismissMoveHint = useCallback(() => {
+    setMoveHintOpen(false);
+    setMoveHintSeen(true);
+    if (typeof window !== "undefined") {
+      localStorage.setItem(MOVE_HINT_STORAGE_KEY, "1");
+    }
+  }, []);
+
+  // First visit: show the "how to move" card shortly after entering.
+  useEffect(() => {
+    if (!entered || moveHintSeen) return;
+    const t = setTimeout(() => setMoveHintOpen(true), MOVE_HINT_DELAY_MS);
+    return () => clearTimeout(t);
+  }, [entered, moveHintSeen]);
 
   // Left-side painting click. If the user hasn't unlocked yet → open the
   // keypad. If already unlocked → fly straight into the 3D Founder's Study.
@@ -462,6 +493,26 @@ export default function GalleryScene() {
   const navProxy = useMemo(() => new THREE.Object3D(), []);
   const characterStateRef = useRef<CharacterOutState>({ position: new THREE.Vector3(0, 0, 1.5), yaw: 0 });
   const joystickInputRef = useRef({ forward: 0, turn: 0 });
+
+  // The "how to move" card closes itself once the visitor actually moves
+  // (W/A/S/D, the arrow keys, or the joystick).
+  useEffect(() => {
+    if (!moveHintOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (["w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(e.key.toLowerCase())) {
+        dismissMoveHint();
+      }
+    };
+    const poll = setInterval(() => {
+      const j = joystickInputRef.current;
+      if (Math.abs(j.forward) > 0.2 || Math.abs(j.turn) > 0.2) dismissMoveHint();
+    }, 200);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      clearInterval(poll);
+    };
+  }, [moveHintOpen, dismissMoveHint]);
   // Authoritative instant-teleport channel to CharacterController — see
   // snapCharacterTo below for why this replaced polling-for-convergence.
   const snapTargetRef = useRef({ signal: 0, position: [0, 0, 0] as [number, number, number], yaw: 0 });
@@ -1728,6 +1779,10 @@ export default function GalleryScene() {
               {AUTO_TOUR_ENABLED && (
                 <button onClick={() => { const next = mode === "guided" ? "manual" : "guided"; setMode(next); if (next === "manual") setMapOpen(true); else setMapOpen(false); }} className={`rounded-full px-2.5 py-1 text-[9px] font-medium uppercase tracking-[0.12em] transition-all border ${mode === "guided" ? "border-gallery-accent/40 text-gallery-accent bg-gallery-accent/10" : "border-white/20 text-gallery-light bg-white/5"}`}>{mode === "guided" ? "Guided" : "Manual"}</button>
               )}
+              {/* How to move — desktop lives in the nav; phones get a chip below it. */}
+              {!isMobile && (
+                <button onClick={() => setMoveHintOpen((o) => !o)} aria-label="How to move" title="How to move" className={`flex h-6 w-6 items-center justify-center rounded-full border text-[11px] font-medium transition-all ${moveHintOpen ? "border-gallery-accent/40 text-gallery-accent bg-gallery-accent/10" : "border-white/20 text-gallery-light bg-white/5 hover:text-gallery-accent"}`}>?</button>
+              )}
             </div>
           </div>
         </motion.div>
@@ -1742,6 +1797,52 @@ export default function GalleryScene() {
           </div>
         </div>
       )}
+
+      {/* How to move — first-visit card (and on demand from the ? button). */}
+      {entered && isMobile && !portalActive && !anyOverlayOpen && !moveHintOpen && (
+        <button
+          onClick={() => setMoveHintOpen(true)}
+          aria-label="How to move"
+          className="fixed top-14 left-3 z-20 flex h-7 w-7 items-center justify-center rounded-full border border-gallery-accent/30 bg-[#0c0a08]/85 text-[12px] font-medium text-gallery-accent backdrop-blur-md"
+        >
+          ?
+        </button>
+      )}
+      <AnimatePresence>
+        {moveHintOpen && entered && !portalActive && !anyOverlayOpen && !vaultPromptOpen && (
+          <motion.div
+            key="move-hint"
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+            className="fixed top-16 left-1/2 z-30 w-[300px] max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-xl border border-gallery-accent/30 bg-[#0c0a08]/95 p-4 shadow-[0_16px_40px_rgba(0,0,0,0.55)] backdrop-blur-xl"
+          >
+            <div className="mb-1 text-[9px] font-medium uppercase tracking-[0.3em] text-gallery-accent">
+              How to move
+            </div>
+            {isMobile ? (
+              <ul className="space-y-1.5 text-[12px] leading-relaxed text-gallery-light">
+                <li><span className="text-gallery-accent">Joystick</span> (bottom right): drag up or down to walk, left or right to turn.</li>
+                <li><span className="text-gallery-accent">Tap any artwork</span> to view it.</li>
+                <li><span className="text-gallery-accent">Map</span> jumps you to any room.</li>
+              </ul>
+            ) : (
+              <ul className="space-y-1.5 text-[12px] leading-relaxed text-gallery-light">
+                <li><Kbd>W</Kbd> <Kbd>S</Kbd> walk forward and back, <Kbd>A</Kbd> <Kbd>D</Kbd> turn.</li>
+                <li><Kbd>←</Kbd> <Kbd>→</Kbd> jump to the previous or next stop.</li>
+                <li><span className="text-gallery-accent">Click any artwork</span> to view it. <span className="text-gallery-accent">Map</span> jumps to any room.</li>
+              </ul>
+            )}
+            <button
+              onClick={dismissMoveHint}
+              className="mt-3 w-full rounded-full border border-gallery-accent/40 py-1.5 text-[10px] font-medium uppercase tracking-[0.2em] text-gallery-accent transition-all hover:bg-gallery-accent hover:text-gallery-black"
+            >
+              Got it
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Hunt hint — one-time nudge letting new visitors know there's a
           scavenger hunt + hidden room to unlock. Dismissed on X click,
