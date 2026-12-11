@@ -123,8 +123,10 @@ const PORTAL_ANIM_MS = 1500;
 // mounted on the left-side.png painting to unlock the room.
 const STUDY_CODE = "DEV007"; // normalized (no dash) — keypad accepts either
 const STUDY_REQUIRED_LETTERS: ReadonlyArray<string> = ["D", "E", "V", "7"];
-const STUDY_STORAGE_KEY = "coachb_study_progress_v1";
-const HUNT_HINT_STORAGE_KEY = "coachb_hunt_hint_seen_v1";
+// v2: the letters moved to new hiding spots, so everyone starts the hunt fresh
+// (an old "unlocked" flag hid the letters entirely).
+const STUDY_STORAGE_KEY = "coachb_study_progress_v2";
+const HUNT_HINT_STORAGE_KEY = "coachb_hunt_hint_seen_v2";
 // Delay before the hunt hint fades in after the user enters the gallery.
 const HUNT_HINT_DELAY_MS = 4000;
 
