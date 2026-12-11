@@ -118,7 +118,8 @@ const LAST = PORTAL_STOP;
 const PORTAL_ANIM_MS = 1500;
 
 // Hidden Founder's Study unlock — scavenger hunt. Users find 4 characters
-// scattered across the main gallery floor, then enter DEV-007 on a keypad
+// hidden around the gallery (one each in the Screening Room, Gallery II, the
+// Tech Vault and Gallery III), then enter DEV-007 on a keypad
 // mounted on the left-side.png painting to unlock the room.
 const STUDY_CODE = "DEV007"; // normalized (no dash) — keypad accepts either
 const STUDY_REQUIRED_LETTERS: ReadonlyArray<string> = ["D", "E", "V", "7"];
@@ -136,20 +137,19 @@ interface HiddenLetterPlacement {
   size?: number;
 }
 const HIDDEN_LETTERS: ReadonlyArray<HiddenLetterPlacement> = [
-  // D — front face of the goat statue's marble pedestal.
-  // Visible at Stop 7 where the camera looks down at the goat.
-  { char: "D", position: [10, 0.3, -0.95], size: 0.11 },
-  // E — north wall, centered under the Bottor Assist plaque (x=13.75).
-  // Visible at the Bottor Assist stop, which looks north at the artwork.
-  // (Was x=15.5 from the old layout — off to the side of the piece.)
-  { char: "E", position: [13.75, 0.8, 0.99], rotation: [0, Math.PI, 0], size: 0.13 },
-  // V — south wall, centered under the Kinlo plaque (x=7).
-  // Visible at the Kinlo stop, which looks south at the artwork.
-  { char: "V", position: [7.0, 0.8, -3.99], size: 0.13 },
-  // 7 — laid flat on the floor in front of the Service pedestal row.
-  // Visible at Stop 14 where the camera is elevated (y=2.8) and tilts down
-  // at the pedestals, so the floor is inside the frame.
-  { char: "7", position: [16, 0.02, -1.5], rotation: [-Math.PI / 2, 0, 0], size: 0.16 },
+  // D — Screening Room: on the back of the back row's right-hand seat
+  // (x=-0.85, z=-5.6), the backrest tipped back 0.12 rad. Seen walking in
+  // from the doors or down the aisle.
+  { char: "D", position: [-0.85, 0.8, -5.6 + 0.272], rotation: [0.12, 0, 0], size: 0.1 },
+  // E — Gallery II: on the floor at the foot of the bench (x=-13.25, 1.6m
+  // long), just past its west end. Seen when walking around it or sitting.
+  { char: "E", position: [-14.2, 0.012, -1.5], rotation: [-Math.PI / 2, 0, 0], size: 0.13 },
+  // V — Tech Vault: on the front of the Game Dev case's pedestal (4.5, -7.5;
+  // 0.6 deep, 0.3 tall), off to one side. Only seen from inside the vault.
+  { char: "V", position: [4.72, 0.15, -7.5 + 0.306], size: 0.12 },
+  // 7 — Gallery III: low on the end wall (z=17), to the right of the SIX
+  // piece. Rewards walking all the way down the wing.
+  { char: "7", position: [0.55, 0.36, 16.97], rotation: [0, Math.PI, 0], size: 0.14 },
 ];
 
 // Music-room piece cycle (left-to-right pan order). Each entry is the world

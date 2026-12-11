@@ -25,7 +25,7 @@ const STOP_META: Record<string, { thumb: string; type: string }> = {
   "Tech Vault":             { thumb: "/images/techvault-logo.png",        type: "Skills & Tech Stack" },
   "Client Reviews":         { thumb: "/images/coachb-services.png",       type: "Client Testimonials" },
   "AI Predictions":         { thumb: "/images/ai-predictions.png",        type: "The Predictions Book" },
-  "Screening Room":         { thumb: "/videos/screening/ryma-pitch.jpg",   type: "Now Showing" },
+  "Screening Room":         { thumb: "/videos/screening/six-demo.jpg",     type: "Now Showing" },
   "Vision Minds Entertainment": { thumb: "/images/silke-vme-website.png", type: "Website Design" },
   "Ladi Luck Loyalty":          { thumb: "/images/loyalty-ladiluck-physical.png", type: "Loyalty Card Design" },
   "RYMA":                       { thumb: "/images/ryma-hero-virtual-studio.png", type: "Virtual Recording Studio (Web App)" },

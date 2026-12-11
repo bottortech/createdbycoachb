@@ -75,6 +75,9 @@ export interface GalleryStop {
 
 const EW = 3;
 const GW = 2.5;
+// The tribute room behind the memorial pendant stays closed until it's
+// ready to be seen: the pendant shows, but tapping it doesn't enter the room.
+const TRIBUTE_ROOM_OPEN = false;
 const GZ = -1.5;
 
 // New narrative order:
@@ -1711,7 +1714,7 @@ export default function GalleryRoom({
           entrance visitors walk in from. Clicking it enters the tribute room,
           same as the memorial frame. Scripted moves route around it
           (navPath), and its collider blocks free walking. */}
-      <SafeLoad label="memorial pendant"><TributeMedallion position={[-9.5, 0, GZ]} rotationY={Math.PI / 2} scale={1.4} onClick={onTributePortalClick} /></SafeLoad>
+      <SafeLoad label="memorial pendant"><TributeMedallion position={[-9.5, 0, GZ]} rotationY={Math.PI / 2} scale={1.4} onClick={TRIBUTE_ROOM_OPEN ? onTributePortalClick : undefined} /></SafeLoad>
       <SpotLightWithTarget position={[-9.5, H - 0.2, GZ + 0.6]} targetPosition={[-9.5, 1.55, GZ]} intensity={22} angle={0.3} penumbra={0.7} distance={6} color="#ffe2b8" />
 
       {/* "Press E" hint — anchored in 3D space just above and slightly

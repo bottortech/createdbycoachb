@@ -18,9 +18,8 @@ const f = (id: string, title: string, caption: string): Film => ({
 });
 
 export const FILMS: Film[] = [
-  f("ryma-pitch", "RYMA", "A multiplayer 3D recording studio where musicians anywhere record together."),
-  f("with-my-wolves", "With My Wolves", "A song played back from a RYMA recording booth."),
   f("six-demo", "SIX", "A full digital audio workstation, built on its own C++ audio engine."),
   f("six-tune-promo", "SIX Tune", "Real-time vocal pitch correction, from robotic to natural."),
+  f("with-my-wolves", "With My Wolves", "A song played back from a RYMA recording booth."),
   f("klarity-promo", "KLARITY", "A tone shaper with three controls and no EQ jargon."),
 ];
