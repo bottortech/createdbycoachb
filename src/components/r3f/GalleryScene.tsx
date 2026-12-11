@@ -139,18 +139,19 @@ interface HiddenLetterPlacement {
 // Heights matter: the follow camera rides ~2.4m up behind Coach B, so
 // anything below ~0.8m near him drops out of frame or behind his body.
 const HIDDEN_LETTERS: ReadonlyArray<HiddenLetterPlacement> = [
-  // D — Screening Room: on the wall just past the big screen's lower-right
-  // corner (frame right edge x=-0.78, bottom y=0.93). Seen from the seats.
-  { char: "D", position: [-0.5, 1.1, -8.92], size: 0.17 },
-  // E — Gallery II: lying on the bench cushion (top y=0.46) at its west
-  // end, away from where Coach B sits. The camera looks down onto it.
-  { char: "E", position: [-13.85, 0.468, -1.5], rotation: [-Math.PI / 2, 0, 0], size: 0.2 },
-  // V — Tech Vault: on the west wall (x=0.5) at eye height, between the two
-  // rows of cases. Seen when you turn left inside the vault.
-  { char: "V", position: [0.53, 1.35, -8.75], rotation: [0, Math.PI / 2, 0], size: 0.2 },
-  // 7 — Gallery III: on the end wall (z=17), just right of the SIX frame
-  // (right edge x≈-0.35), low on the piece.
-  { char: "7", position: [0.05, 1.15, 16.97], rotation: [0, Math.PI, 0], size: 0.2 },
+  // Letters are billboards (they always face the camera) and float a little
+  // off the surface they're tucked against, so they read from any angle.
+  // D — Screening Room: just past the big screen's lower-right corner
+  // (frame right edge x=-0.9, bottom y=1.05). Seen from the seats.
+  { char: "D", position: [-0.45, 1.25, -8.7], size: 0.3 },
+  // E — Gallery II: hovering over the bench cushion (top y=0.46) at its
+  // west end, away from where Coach B sits.
+  { char: "E", position: [-13.85, 0.85, -1.5], size: 0.3 },
+  // V — Tech Vault: beside the west wall (x=0.5) at eye height, between the
+  // two rows of cases. Seen when you turn left inside the vault.
+  { char: "V", position: [0.8, 1.4, -8.75], size: 0.3 },
+  // 7 — Gallery III: by the end wall (z=17), just right of the SIX frame.
+  { char: "7", position: [0.15, 1.3, 16.75], size: 0.3 },
 ];
 
 // Music-room piece cycle (left-to-right pan order). Each entry is the world
