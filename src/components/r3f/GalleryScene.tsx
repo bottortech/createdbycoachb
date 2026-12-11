@@ -136,20 +136,21 @@ interface HiddenLetterPlacement {
   rotation?: [number, number, number];
   size?: number;
 }
+// Heights matter: the follow camera rides ~2.4m up behind Coach B, so
+// anything below ~0.8m near him drops out of frame or behind his body.
 const HIDDEN_LETTERS: ReadonlyArray<HiddenLetterPlacement> = [
-  // D — Screening Room: on the back of the back row's right-hand seat
-  // (x=-0.85, z=-5.6), the backrest tipped back 0.12 rad. Seen walking in
-  // from the doors or down the aisle.
-  { char: "D", position: [-0.85, 0.8, -5.6 + 0.272], rotation: [0.12, 0, 0], size: 0.17 },
-  // E — Gallery II: on the floor at the foot of the bench (x=-13.25, 1.6m
-  // long), just past its west end. Seen when walking around it or sitting.
-  { char: "E", position: [-14.25, 0.012, -1.5], rotation: [-Math.PI / 2, 0, 0], size: 0.22 },
-  // V — Tech Vault: on the front of the Game Dev case's pedestal (4.5, -7.5;
-  // 0.6 deep, 0.3 tall), off to one side. Only seen from inside the vault.
-  { char: "V", position: [4.68, 0.15, -7.5 + 0.306], size: 0.17 },
-  // 7 — Gallery III: low on the end wall (z=17), to the right of the SIX
-  // piece. Rewards walking all the way down the wing.
-  { char: "7", position: [0.55, 0.36, 16.97], rotation: [0, Math.PI, 0], size: 0.2 },
+  // D — Screening Room: on the wall just past the big screen's lower-right
+  // corner (frame right edge x=-0.78, bottom y=0.93). Seen from the seats.
+  { char: "D", position: [-0.5, 1.1, -8.92], size: 0.17 },
+  // E — Gallery II: lying on the bench cushion (top y=0.46) at its west
+  // end, away from where Coach B sits. The camera looks down onto it.
+  { char: "E", position: [-13.85, 0.468, -1.5], rotation: [-Math.PI / 2, 0, 0], size: 0.2 },
+  // V — Tech Vault: on the west wall (x=0.5) at eye height, between the two
+  // rows of cases. Seen when you turn left inside the vault.
+  { char: "V", position: [0.53, 1.35, -8.75], rotation: [0, Math.PI / 2, 0], size: 0.2 },
+  // 7 — Gallery III: on the end wall (z=17), just right of the SIX frame
+  // (right edge x≈-0.35), low on the piece.
+  { char: "7", position: [0.05, 1.15, 16.97], rotation: [0, Math.PI, 0], size: 0.2 },
 ];
 
 // Music-room piece cycle (left-to-right pan order). Each entry is the world
