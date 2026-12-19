@@ -7,6 +7,7 @@ import { PROJECTS, type ProjectEntry } from "@/data/projects";
 import ProjectModal from "@/components/gallery/ProjectModal";
 import SiteHeader from "@/components/home/SiteHeader";
 import Hero from "@/components/home/Hero";
+import GalleryPromoBanner from "@/components/home/GalleryPromoBanner";
 import CertificationsStrip from "@/components/home/CertificationsStrip";
 import WorkSection from "@/components/home/WorkSection";
 import TechStackSection from "@/components/home/TechStackSection";
@@ -46,6 +47,7 @@ export default function Home() {
 
         <main>
           <Hero predictionCount={published.length} />
+          <GalleryPromoBanner />
           <CertificationsStrip />
           <WorkSection projects={PROJECTS} onSelect={setSelectedProject} />
           <TechStackSection />
