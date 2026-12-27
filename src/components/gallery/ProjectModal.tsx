@@ -12,6 +12,8 @@ export interface Project {
   tags?: string[];
   link?: string;
   linkLabel?: string;
+  /** Extra destinations shown after the main link, e.g. a second app store. */
+  moreLinks?: { href: string; label: string }[];
 }
 
 interface ProjectModalProps {
@@ -117,7 +119,7 @@ export default function ProjectModal({ project, onClose }: ProjectModalProps) {
               )}
 
               {project.link && (
-                <div className="mt-6 pb-1">
+                <div className="mt-6 flex flex-wrap gap-3 pb-1">
                   <a
                     href={project.link}
                     target="_blank"
@@ -129,6 +131,17 @@ export default function ProjectModal({ project, onClose }: ProjectModalProps) {
                       <path strokeLinecap="round" strokeLinejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />
                     </svg>
                   </a>
+                  {project.moreLinks?.map((l) => (
+                    <a
+                      key={l.href}
+                      href={l.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center rounded-full border border-gallery-accent/50 px-6 py-2.5 text-sm font-medium tracking-wide text-gallery-accent transition-colors hover:bg-gallery-accent-soft"
+                    >
+                      {l.label}
+                    </a>
+                  ))}
                 </div>
               )}
             </div>

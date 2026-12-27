@@ -13,7 +13,7 @@ const STOP_META: Record<string, { thumb: string; type: string }> = {
   "Carla's Creation":       { thumb: "/images/carlas-creation.jpg",       type: "Flyer Design" },
   "JB TV":                  { thumb: "/images/jb-tv.jpg",                 type: "Brand Logo / Visual Identity" },
   "Lush Brows":             { thumb: "/images/lush-brows-logo.png",       type: "Logo Design" },
-  "RetroRack":              { thumb: "/images/retrorack-web-app.jpg",     type: "Inventory Management Web App" },
+  "RetroRack":              { thumb: "/images/retrorack-web-app.jpg",     type: "Inventory App (Web, iPhone, Android)" },
   "RetroRack Logo":         { thumb: "/images/retro-rack-logo.jpg",       type: "Brand Logo Design" },
   "RetroRack Extension":    { thumb: "/images/retrorack-extension.jpg",   type: "Chrome Extension / Cross Listing Tool" },
   "Bottor Assist":          { thumb: "/images/bottor-assist.jpg",         type: "AI Tool / Web App" },
@@ -30,7 +30,7 @@ const STOP_META: Record<string, { thumb: string; type: string }> = {
   "Ladi Luck Loyalty":          { thumb: "/images/loyalty-ladiluck-physical.png", type: "Loyalty Card Design" },
   "RYMA":                       { thumb: "/images/ryma-hero-virtual-studio.png", type: "Virtual Recording Studio (Web App)" },
   // Gallery II (west wing)
-  "Kinlo":                      { thumb: "/images/kinlo-app.png",                type: "Mobile App (iPhone)" },
+  "Kinlo":                      { thumb: "/images/kinlo-app.png",                type: "Mobile App (iPhone and Android)" },
   "Bottor Learning Foundation": { thumb: "/images/bottor-learning-foundation.jpg", type: "Nonprofit Website" },
   "5 Star Craftsmanship":       { thumb: "/images/five-star-craftsmanship.jpg",  type: "Website Design" },
   "SIX Tune":                   { thumb: "/images/six-tune-cover.jpg",           type: "Audio Plugin" },

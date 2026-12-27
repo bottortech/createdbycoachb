@@ -126,6 +126,17 @@ function ProjectCard({
               {project.linkLabel ?? "View Project"} <ArrowUpRightIcon />
             </a>
           )}
+          {project.moreLinks?.map((l) => (
+            <a
+              key={l.href}
+              href={l.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="relative z-10 inline-flex items-center gap-1.5 text-[14px] font-medium text-gallery-accent underline-offset-4 hover:underline"
+            >
+              {l.label} <ArrowUpRightIcon />
+            </a>
+          ))}
           <span className="text-[13px] text-gallery-muted transition-colors group-hover:text-gallery-light" aria-hidden>
             View details
           </span>
